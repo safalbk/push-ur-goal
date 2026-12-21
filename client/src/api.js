@@ -1,0 +1,45 @@
+export function todayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || "Request failed");
+  }
+  return data;
+}
+
+export const api = {
+  profile: () => request(`/api/profile?today=${todayKey()}`),
+  updateProfile: (name) =>
+    request("/api/profile", { method: "PATCH", body: JSON.stringify({ name }) }),
+  todos: () => request("/api/todos"),
+  createTodo: (payload) =>
+    request("/api/todos", { method: "POST", body: JSON.stringify(payload) }),
+  updateTodo: (id, payload) =>
+    request(`/api/todos/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ ...payload, today: todayKey() }),
+    }),
+  deleteTodo: (id) => request(`/api/todos/${id}`, { method: "DELETE" }),
+  activities: () => request("/api/activities"),
+  createActivity: (payload) =>
+    request("/api/activities", { method: "POST", body: JSON.stringify(payload) }),
+  updateActivity: (id, payload) =>
+    request(`/api/activities/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteActivity: (id) => request(`/api/activities/${id}`, { method: "DELETE" }),
+  toggleActivity: (id, date) =>
+    request(`/api/activities/${id}/toggle`, {
+      method: "POST",
+      body: JSON.stringify({ date, today: todayKey() }),
+    }),
+  analytics: (range) => request(`/api/analytics?range=${range}&today=${todayKey()}`),
+};
