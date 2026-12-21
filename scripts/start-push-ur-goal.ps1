@@ -26,22 +26,26 @@ $apiUrl = "http://localhost:3001/api/health"
 $appUrl = "http://localhost:5173/"
 
 if (-not (Test-Url $apiUrl)) {
-  Start-Process -FilePath "node" `
+  $serverProcess = Start-Process -FilePath "node" `
     -ArgumentList "index.js" `
     -WorkingDirectory (Join-Path $root "server") `
     -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logDir "server.log") `
-    -RedirectStandardError (Join-Path $logDir "server-error.log")
+    -RedirectStandardError (Join-Path $logDir "server-error.log") `
+    -PassThru
+  Set-Content -Path (Join-Path $logDir "server.pid") -Value $serverProcess.Id
 }
 
 if (-not (Test-Url $appUrl)) {
   $vite = Join-Path $root "client\node_modules\vite\bin\vite.js"
-  Start-Process -FilePath "node" `
+  $clientProcess = Start-Process -FilePath "node" `
     -ArgumentList "`"$vite`" --port 5173 --strictPort" `
     -WorkingDirectory (Join-Path $root "client") `
     -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logDir "client.log") `
-    -RedirectStandardError (Join-Path $logDir "client-error.log")
+    -RedirectStandardError (Join-Path $logDir "client-error.log") `
+    -PassThru
+  Set-Content -Path (Join-Path $logDir "client.pid") -Value $clientProcess.Id
 }
 
 $apiReady = Wait-Url $apiUrl 30
