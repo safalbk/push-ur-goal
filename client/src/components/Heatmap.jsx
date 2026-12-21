@@ -1,3 +1,5 @@
+import HorizontalScroll from "./HorizontalScroll";
+
 function levelFor(score, max) {
   if (!score) return 0;
   if (max <= 0) return 1;
@@ -16,7 +18,7 @@ export default function Heatmap({ days }) {
 
   return (
     <div>
-      <div className="heatmap" title="Daily score intensity">
+      <HorizontalScroll className="heatmap" label="year score map" startAtEnd>
         {cells.map((day, index) =>
           day ? (
             <div
@@ -28,7 +30,7 @@ export default function Heatmap({ days }) {
             <div key={`pad-${index}`} className="heat-cell" style={{ visibility: "hidden" }} />
           )
         )}
-      </div>
+      </HorizontalScroll>
       <div className="legend">
         <span>Less</span>
         <i className="heat-cell" />

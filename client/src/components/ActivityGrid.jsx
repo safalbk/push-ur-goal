@@ -1,3 +1,5 @@
+import HorizontalScroll from "./HorizontalScroll";
+
 function shortDay(date) {
   const value = new Date(`${date}T00:00:00`);
   return value.toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
@@ -9,7 +11,7 @@ export default function ActivityGrid({ grid, dates, onToggle, readOnly = false }
   }
 
   return (
-    <div className="grid-wrap">
+    <HorizontalScroll className="grid-wrap" label="activity attendance" startAtEnd>
       <table className="habit-grid">
         <thead>
           <tr>
@@ -40,7 +42,7 @@ export default function ActivityGrid({ grid, dates, onToggle, readOnly = false }
                     <button
                       className={`mark ${day.marked ? "on" : ""}`}
                       title={`${row.name} on ${day.date}`}
-                      onClick={() => onToggle(row.id, day.date)}
+                      onClick={(event) => onToggle(row.id, day.date, event, day.marked)}
                     >
                       {day.marked ? "✓" : ""}
                     </button>
@@ -51,6 +53,6 @@ export default function ActivityGrid({ grid, dates, onToggle, readOnly = false }
           ))}
         </tbody>
       </table>
-    </div>
+    </HorizontalScroll>
   );
 }

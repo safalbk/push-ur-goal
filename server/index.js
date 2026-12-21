@@ -100,7 +100,13 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/profile", (req, res) => {
   const today = clientToday(req);
-  const profile = db.prepare("SELECT name, total_score AS totalScore FROM profile WHERE id = 1").get();
+  const profile = db
+    .prepare(
+      `SELECT name, total_score AS totalScore, default_range AS defaultRange,
+              daily_score_view AS dailyScoreView
+       FROM profile WHERE id = 1`
+    )
+    .get();
   const { start, end } = monthBounds(today);
   const monthScore =
     db
@@ -121,8 +127,40 @@ app.get("/api/profile", (req, res) => {
     monthScore,
     streak: computeStreak(today),
     ...levelFromScore(profile.totalScore),
+    defaultRange: ["day", "week", "month"].includes(profile.defaultRange)
+      ? profile.defaultRange
+      : "month",
+    dailyScoreView: ["bar", "line", "numbers"].includes(profile.dailyScoreView)
+      ? profile.dailyScoreView
+      : "numbers",
     today,
   });
+});
+
+app.patch("/api/settings", (req, res) => {
+  const { defaultRange, dailyScoreView } = req.body || {};
+  const result = {};
+
+  if (defaultRange !== undefined) {
+    if (!["day", "week", "month"].includes(defaultRange)) {
+      return res.status(400).json({ error: "Default period must be Today, 1 week, or 30 days" });
+    }
+    db.prepare("UPDATE profile SET default_range = ? WHERE id = 1").run(defaultRange);
+    result.defaultRange = defaultRange;
+  }
+
+  if (dailyScoreView !== undefined) {
+    if (!["bar", "line", "numbers"].includes(dailyScoreView)) {
+      return res.status(400).json({ error: "Daily scores display must be a bar chart, line chart, or numerical" });
+    }
+    db.prepare("UPDATE profile SET daily_score_view = ? WHERE id = 1").run(dailyScoreView);
+    result.dailyScoreView = dailyScoreView;
+  }
+
+  if (!Object.keys(result).length) {
+    return res.status(400).json({ error: "No settings to update" });
+  }
+  res.json(result);
 });
 
 app.patch("/api/profile", (req, res) => {
@@ -303,6 +341,83 @@ app.post("/api/activities/:id/toggle", (req, res) => {
   });
 
   res.json(tx());
+});
+
+function dayNumber(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return Math.round(Date.UTC(year, month - 1, day) / 86400000);
+}
+
+function streakStats(dateList, today) {
+  const dates = [...new Set(dateList)].filter((date) => date <= today).sort();
+  const marked = new Set(dates);
+
+  let longest = 0;
+  let run = 0;
+  let previous = null;
+  for (const date of dates) {
+    const current = dayNumber(date);
+    run = previous !== null && current === previous + 1 ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = current;
+  }
+
+  const yesterday = addDays(today, -1);
+  let cursor = marked.has(today) ? today : marked.has(yesterday) ? yesterday : null;
+  let current = 0;
+  while (cursor && marked.has(cursor)) {
+    current += 1;
+    cursor = addDays(cursor, -1);
+  }
+
+  return {
+    current,
+    longest,
+    totalDays: dates.length,
+    markedToday: marked.has(today),
+    lastMarked: dates.length ? dates[dates.length - 1] : null,
+  };
+}
+
+app.get("/api/streaks", (req, res) => {
+  const today = clientToday(req);
+  const activities = db
+    .prepare("SELECT id, name, points FROM activities WHERE archived = 0 ORDER BY id ASC")
+    .all();
+  const logs = db
+    .prepare(
+      `SELECT activity_id AS activityId, date
+       FROM activity_logs
+       WHERE date <= ?`
+    )
+    .all(today);
+
+  const byActivity = new Map(activities.map((activity) => [activity.id, []]));
+  for (const log of logs) {
+    if (byActivity.has(log.activityId)) byActivity.get(log.activityId).push(log.date);
+  }
+
+  const recentDates = rangeDates(today, 30);
+  const rows = activities.map((activity) => {
+    const dates = byActivity.get(activity.id);
+    const marked = new Set(dates);
+    return {
+      id: activity.id,
+      name: activity.name,
+      points: activity.points,
+      ...streakStats(dates, today),
+      recent: recentDates.map((date) => ({ date, marked: marked.has(date) })),
+    };
+  });
+
+  rows.sort((a, b) => b.current - a.current || b.longest - a.longest || a.name.localeCompare(b.name));
+
+  res.json({
+    today,
+    overall: computeStreak(today),
+    recentDates,
+    activities: rows,
+  });
 });
 
 app.get("/api/analytics", (req, res) => {

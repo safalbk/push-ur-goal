@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function TodoNode({ todo, onToggle, onDelete, onAddChild }) {
+function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState("");
@@ -21,9 +21,16 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild }) {
           <input
             type="checkbox"
             checked={todo.completed}
-            onChange={() => onToggle(todo)}
+            onChange={(event) => onToggle(todo, event)}
           />
-          <span className="title">{todo.title}</span>
+          <button
+            type="button"
+            className="title title-button"
+            onClick={() => onView(todo)}
+            title="View task text"
+          >
+            {todo.title}
+          </button>
           {todo.points != null ? <span className="points-pill">{todo.points} pts</span> : null}
           <div className="todo-actions">
             <button type="button" onClick={() => setOpen((value) => !value)}>
@@ -65,6 +72,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild }) {
               onToggle={onToggle}
               onDelete={onDelete}
               onAddChild={onAddChild}
+              onView={onView}
             />
           ))}
         </ul>
@@ -73,7 +81,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild }) {
   );
 }
 
-export default function TodoTree({ todos, onToggle, onDelete, onAddChild }) {
+export default function TodoTree({ todos, onToggle, onDelete, onAddChild, onView }) {
   if (!todos.length) {
     return <p className="muted">No tasks yet. Create a parent task, then nest subtasks under it.</p>;
   }
@@ -87,6 +95,7 @@ export default function TodoTree({ todos, onToggle, onDelete, onAddChild }) {
           onToggle={onToggle}
           onDelete={onDelete}
           onAddChild={onAddChild}
+          onView={onView}
         />
       ))}
     </ul>

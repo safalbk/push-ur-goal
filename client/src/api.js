@@ -42,4 +42,10 @@ export const api = {
       body: JSON.stringify({ date, today: todayKey() }),
     }),
   analytics: (range) => request(`/api/analytics?range=${range}&today=${todayKey()}`),
+  streaks: () => request(`/api/streaks?today=${todayKey()}`),
+  updateSettings: (settings) =>
+    request("/api/settings", {
+      method: "PATCH",
+      body: JSON.stringify(typeof settings === "string" ? { defaultRange: settings } : settings),
+    }),
 };

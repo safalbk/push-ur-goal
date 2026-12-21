@@ -62,6 +62,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_events_date ON score_events(date);
 `);
 
+const profileColumns = db.prepare("PRAGMA table_info(profile)").all();
+if (!profileColumns.some((column) => column.name === "default_range")) {
+  db.exec("ALTER TABLE profile ADD COLUMN default_range TEXT NOT NULL DEFAULT 'month'");
+}
+if (!profileColumns.some((column) => column.name === "daily_score_view")) {
+  db.exec("ALTER TABLE profile ADD COLUMN daily_score_view TEXT NOT NULL DEFAULT 'numbers'");
+}
+
 const profile = db.prepare("SELECT id FROM profile WHERE id = 1").get();
 if (!profile) {
   db.prepare(
