@@ -39,11 +39,11 @@ function AnimatedNumber({ value }) {
 }
 
 const PAGES = [
-  { id: "dashboard", label: "Dashboard" },
-  { id: "todos", label: "Todo tree" },
-  { id: "activities", label: "Activities" },
-  { id: "streaks", label: "Streak activity" },
-  { id: "settings", label: "Settings" },
+  { id: "dashboard", label: "Dashboard", short: "Home" },
+  { id: "todos", label: "Todo tree", short: "Tasks" },
+  { id: "activities", label: "Activities", short: "Activity" },
+  { id: "streaks", label: "Streak activity", short: "Streaks" },
+  { id: "settings", label: "Settings", short: "Settings" },
 ];
 
 const PERIODS = [
@@ -254,9 +254,12 @@ export default function App() {
             <button
               key={item.id}
               className={page === item.id ? "active" : ""}
+              aria-label={item.label}
+              aria-current={page === item.id ? "page" : undefined}
               onClick={() => setPage(item.id)}
             >
-              {item.label}
+              <span className="nav-label">{item.label}</span>
+              <span className="nav-short">{item.short}</span>
             </button>
           ))}
         </nav>

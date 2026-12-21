@@ -77,10 +77,23 @@ if (!profile) {
   ).run("Player", new Date().toISOString());
 }
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+`);
+
 function seedIfEmpty() {
+  const seeded = db.prepare("SELECT value FROM app_meta WHERE key = 'initialized'").get();
+  if (seeded) return;
+
   const todoCount = db.prepare("SELECT COUNT(*) AS n FROM todos").get().n;
   const activityCount = db.prepare("SELECT COUNT(*) AS n FROM activities").get().n;
-  if (todoCount > 0 || activityCount > 0) return;
+  if (todoCount > 0 || activityCount > 0) {
+    db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('initialized', '1')").run();
+    return;
+  }
 
   const now = new Date().toISOString();
   const today = toDateKey();
@@ -133,6 +146,7 @@ function seedIfEmpty() {
   }
 
   db.prepare("UPDATE profile SET total_score = ? WHERE id = 1").run(total);
+  db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('initialized', '1')").run();
 }
 
 seedIfEmpty();
