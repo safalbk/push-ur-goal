@@ -2,7 +2,7 @@ function dayLabel(count) {
   return `${count} ${count === 1 ? "day" : "days"}`;
 }
 
-export default function StreakActivity({ data }) {
+export default function StreakActivity({ data, onManage }) {
   if (!data) return <p className="muted">Loading streak activity...</p>;
 
   const visible = data.activities.filter((activity) => activity.current > 0);
@@ -37,9 +37,17 @@ export default function StreakActivity({ data }) {
         </ul>
       ) : (
         <p className="muted">
-          {data.activities.length
-            ? "No activities have a current streak."
-            : "Add an activity in Settings to start tracking streaks."}
+          {data.activities.length ? (
+            "No activities have a current streak."
+          ) : (
+            <>
+              Add an activity from{" "}
+              <button type="button" className="link-button" onClick={onManage}>
+                Manage activity
+              </button>{" "}
+              to start tracking streaks.
+            </>
+          )}
         </p>
       )}
     </section>

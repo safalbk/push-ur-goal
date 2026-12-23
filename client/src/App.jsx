@@ -359,9 +359,17 @@ export default function App() {
           {PAGES.map((item) => (
             <button
               key={item.id}
-              className={page === item.id ? "active" : ""}
+              className={
+                page === item.id || (item.id === "activities" && page === "manage-activities")
+                  ? "active"
+                  : ""
+              }
               aria-label={item.label}
-              aria-current={page === item.id ? "page" : undefined}
+              aria-current={
+                page === item.id || (item.id === "activities" && page === "manage-activities")
+                  ? "page"
+                  : undefined
+              }
               onClick={() => setPage(item.id)}
             >
               <span className="nav-label">{item.label}</span>
@@ -382,6 +390,7 @@ export default function App() {
               {page === "dashboard" && "Score dashboard"}
               {page === "todos" && "Quest tree"}
               {page === "activities" && "Daily activities"}
+              {page === "manage-activities" && "Manage activities"}
               {page === "streaks" && "Streak activity"}
               {page === "settings" && "Settings"}
             </h1>
@@ -472,7 +481,13 @@ export default function App() {
                     </button>
                   ))
                 ) : (
-                  <p className="muted">Add an activity in Settings to mark today's attendance.</p>
+                  <p className="muted">
+                    Add an activity from{" "}
+                    <button type="button" className="link-button" onClick={() => setPage("manage-activities")}>
+                      Manage activity
+                    </button>{" "}
+                    to mark today's attendance.
+                  </p>
                 )}
               </div>
             </section>
@@ -486,8 +501,8 @@ export default function App() {
               />
               <p className="muted edit-hint">
                 Attendance is view-only here. Change it in{" "}
-                <button type="button" className="link-button" onClick={() => setPage("settings")}>
-                  Settings
+                <button type="button" className="link-button" onClick={() => setPage("manage-activities")}>
+                  Manage activity
                 </button>
                 .
               </p>
@@ -583,52 +598,29 @@ export default function App() {
 
         {page === "activities" ? (
           <section className="panel">
-            <h2>Activity attendance</h2>
+            <div className="panel-toolbar">
+              <h2>Activity attendance</h2>
+              <button className="primary" type="button" onClick={() => setPage("manage-activities")}>
+                Manage activity
+              </button>
+            </div>
             <ActivityGrid
               grid={analytics.grid}
               dates={analytics.dates}
               readOnly
             />
-            <p className="muted edit-hint">
-              Attendance is view-only here. Change it in{" "}
-              <button type="button" className="link-button" onClick={() => setPage("settings")}>
-                Settings
-              </button>
-              .
-            </p>
+            <p className="muted edit-hint">Attendance is view-only here. Use Manage activity to add, remove, or mark days.</p>
           </section>
         ) : null}
 
-        {page === "streaks" ? <StreakActivity data={streaks} /> : null}
-
-        {page === "settings" ? (
-          <>
+        {page === "manage-activities" ? (
           <section className="panel">
-            <h2>Dashboard default period</h2>
-            <p className="muted">
-              Choose the period the dashboard shows when the app opens. You can still switch periods with the buttons at the top.
-            </p>
-            <div className="timeline default-period" role="group" aria-label="Dashboard default period">
-              {PERIODS.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={profile.defaultRange === id ? "active" : ""}
-                  aria-pressed={profile.defaultRange === id}
-                  disabled={busyAction === "default-period"}
-                  onClick={() => saveDefaultPeriod(id)}
-                >
-                  {busyAction === "default-period" && profile.defaultRange === id ? (
-                    <span className="spinner" aria-hidden="true" />
-                  ) : null}
-                  {label}
-                </button>
-              ))}
+            <div className="panel-toolbar">
+              <h2>Manage activities</h2>
+              <button className="ghost" type="button" onClick={() => setPage("activities")}>
+                Back to activities
+              </button>
             </div>
-          </section>
-
-          <section className="panel">
-            <h2>Manage activities</h2>
             <p className="muted">Add or remove activities, and click a day to mark or clear attendance.</p>
             <form
               className="form-row"
@@ -687,6 +679,37 @@ export default function App() {
               pending={pendingAttendance}
               onToggle={(id, date, event, wasMarked) => toggleAttendance(id, date, event, wasMarked)}
             />
+          </section>
+        ) : null}
+
+        {page === "streaks" ? (
+          <StreakActivity data={streaks} onManage={() => setPage("manage-activities")} />
+        ) : null}
+
+        {page === "settings" ? (
+          <>
+          <section className="panel">
+            <h2>Dashboard default period</h2>
+            <p className="muted">
+              Choose the period the dashboard shows when the app opens. You can still switch periods with the buttons at the top.
+            </p>
+            <div className="timeline default-period" role="group" aria-label="Dashboard default period">
+              {PERIODS.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={profile.defaultRange === id ? "active" : ""}
+                  aria-pressed={profile.defaultRange === id}
+                  disabled={busyAction === "default-period"}
+                  onClick={() => saveDefaultPeriod(id)}
+                >
+                  {busyAction === "default-period" && profile.defaultRange === id ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : null}
+                  {label}
+                </button>
+              ))}
+            </div>
           </section>
 
           <section className="panel">
