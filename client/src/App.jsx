@@ -53,6 +53,17 @@ const PERIODS = [
   ["month", "30 days"],
 ];
 
+const HIDE_COMPLETED_KEY = "hide-completed-todos";
+
+function visibleTodos(todos, hideCompleted) {
+  if (!hideCompleted) return todos;
+  return todos.flatMap((todo) => {
+    const children = visibleTodos(todo.children || [], true);
+    if (todo.completed && children.length === 0) return [];
+    return [{ ...todo, children }];
+  });
+}
+
 export default function App() {
   const [page, setPage] = useState("dashboard");
   const [range, setRange] = useState("month");
@@ -64,6 +75,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [viewedTodo, setViewedTodo] = useState(null);
+  const [hideCompleted, setHideCompleted] = useState(() => localStorage.getItem(HIDE_COMPLETED_KEY) === "1");
   const [activityName, setActivityName] = useState("");
   const [activityPoints, setActivityPoints] = useState("");
   const [scoreView, setScoreView] = useState(null);
@@ -271,6 +283,26 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (!viewedTodo) return;
+    const stack = [...todos];
+    while (stack.length) {
+      const todo = stack.pop();
+      if (todo.id === viewedTodo.id) {
+        if (todo !== viewedTodo) setViewedTodo(todo);
+        return;
+      }
+      if (todo.children?.length) stack.push(...todo.children);
+    }
+    setViewedTodo(null);
+  }, [todos, viewedTodo]);
+
+  useEffect(() => {
+    localStorage.setItem(HIDE_COMPLETED_KEY, hideCompleted ? "1" : "0");
+  }, [hideCompleted]);
+
+  const shownTodos = useMemo(() => visibleTodos(todos, hideCompleted), [todos, hideCompleted]);
+
   const todayMarks = useMemo(() => {
     if (!analytics) return [];
     return analytics.grid.map((row) => ({
@@ -472,12 +504,27 @@ export default function App() {
           <section className="panel">
             <div className="panel-toolbar">
               <h2>Tasks</h2>
-              <button className="primary" type="button" onClick={() => setCreateOpen(true)}>
-                Create task
-              </button>
+              <div className="todo-toolbar-actions">
+                <button
+                  type="button"
+                  className={hideCompleted ? "primary" : "ghost"}
+                  aria-pressed={hideCompleted}
+                  onClick={() => setHideCompleted((value) => !value)}
+                >
+                  {hideCompleted ? "Show completed" : "Hide completed"}
+                </button>
+                <button className="primary" type="button" onClick={() => setCreateOpen(true)}>
+                  Create task
+                </button>
+              </div>
             </div>
             <TodoTree
-              todos={todos}
+              todos={shownTodos}
+              emptyMessage={
+                todos.length && hideCompleted
+                  ? "Completed tasks are hidden."
+                  : "No tasks yet. Create a parent task, then nest subtasks under it."
+              }
               onView={setViewedTodo}
               onToggle={(todo, event) =>
                 runWithCelebration(() => api.updateTodo(todo.id, { completed: !todo.completed }), {
@@ -522,6 +569,13 @@ export default function App() {
                 task={viewedTodo}
                 readOnly
                 onClose={() => setViewedTodo(null)}
+                onToggleComplete={(todo, event) =>
+                  runWithCelebration(() => api.updateTodo(todo.id, { completed: !todo.completed }), {
+                    event,
+                    shouldCelebrate: () => !todo.completed,
+                    pointsFrom: () => todo.points || 0,
+                  })
+                }
               />
             ) : null}
           </section>

@@ -835,10 +835,19 @@ button.attendance-chip:focus-visible {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
 .panel-toolbar h2 {
   margin: 0;
+}
+
+.todo-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .modal-backdrop {
@@ -929,6 +938,15 @@ button.attendance-chip:focus-visible {
   max-height: 50vh;
 }
 
+.task-complete-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+
 .task-notes {
   margin: 16px 0 0;
   padding-top: 14px;
@@ -992,6 +1010,15 @@ button.attendance-chip:focus-visible {
   border: 0;
   color: var(--muted);
   padding: 0 4px;
+}
+
+.todo-actions .danger {
+  color: #ffd5d8;
+}
+
+.todo-delete-ask {
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 
 .subtask-form {

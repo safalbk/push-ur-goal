@@ -6,11 +6,13 @@ export default function TaskDialog({
   readOnly = false,
   onClose,
   onSubmit,
+  onToggleComplete,
   submitLabel = "Create task",
 }) {
   const [text, setText] = useState(task?.title || "");
   const [points, setPoints] = useState(task?.points != null ? String(task.points) : "");
   const [saving, setSaving] = useState(false);
+  const [toggling, setToggling] = useState(false);
   const textRef = useRef(null);
   const dialogRef = useRef(null);
 
@@ -44,6 +46,16 @@ export default function TaskDialog({
     }
   }
 
+  async function toggleComplete(event) {
+    if (!onToggleComplete || toggling) return;
+    setToggling(true);
+    try {
+      await onToggleComplete(task, event);
+    } finally {
+      setToggling(false);
+    }
+  }
+
   return (
     <div
       className="modal-backdrop"
@@ -72,6 +84,20 @@ export default function TaskDialog({
           </label>
           {readOnly ? (
             <div id="task-dialog-text" className="task-text-view">
+              <label className="task-complete-toggle">
+                {toggling ? (
+                  <span className="todo-check-busy" aria-label="Updating task">
+                    <span className="spinner" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <input
+                    type="checkbox"
+                    checked={Boolean(task?.completed)}
+                    onChange={toggleComplete}
+                  />
+                )}
+                <span>{task?.completed ? "Completed" : "Not completed"}</span>
+              </label>
               {task?.title}
               {task?.notes ? <p className="task-notes">{task.notes}</p> : null}
             </div>

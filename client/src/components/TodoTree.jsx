@@ -5,6 +5,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState("");
   const [busy, setBusy] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function runBusy(kind, action) {
     if (busy) return;
@@ -56,13 +57,33 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
             <button type="button" disabled={Boolean(busy)} onClick={() => setOpen((value) => !value)}>
               + subtask
             </button>
-            <button
-              type="button"
-              disabled={Boolean(busy)}
-              onClick={() => runBusy("delete", () => onDelete(todo.id))}
-            >
-              {busy === "delete" ? <span className="spinner" aria-hidden="true" /> : "delete"}
-            </button>
+            {confirmDelete ? (
+              <>
+                <span className="todo-delete-ask">
+                  {todo.children?.length ? "Delete this task and its subtasks?" : "Delete this task?"}
+                </span>
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={Boolean(busy)}
+                  onClick={() =>
+                    runBusy("delete", async () => {
+                      await onDelete(todo.id);
+                      setConfirmDelete(false);
+                    })
+                  }
+                >
+                  {busy === "delete" ? <span className="spinner" aria-hidden="true" /> : "Confirm delete"}
+                </button>
+                <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(false)}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(true)}>
+                delete
+              </button>
+            )}
           </div>
         </div>
         {open ? (
@@ -107,9 +128,16 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
   );
 }
 
-export default function TodoTree({ todos, onToggle, onDelete, onAddChild, onView }) {
+export default function TodoTree({
+  todos,
+  onToggle,
+  onDelete,
+  onAddChild,
+  onView,
+  emptyMessage = "No tasks yet. Create a parent task, then nest subtasks under it.",
+}) {
   if (!todos.length) {
-    return <p className="muted">No tasks yet. Create a parent task, then nest subtasks under it.</p>;
+    return <p className="muted">{emptyMessage}</p>;
   }
 
   return (
