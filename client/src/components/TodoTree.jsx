@@ -73,35 +73,41 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
             <button type="button" disabled={Boolean(busy)} onClick={() => setOpen((value) => !value)}>
               + subtask
             </button>
-            {confirmDelete ? (
-              <>
-                <span className="todo-delete-ask">
-                  {todo.children?.length ? "Delete this task and its subtasks?" : "Delete this task?"}
-                </span>
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={Boolean(busy)}
-                  onClick={() =>
-                    runBusy("delete", async () => {
-                      await onDelete(todo.id);
-                      setConfirmDelete(false);
-                    })
-                  }
-                >
-                  {busy === "delete" ? <span className="spinner" aria-hidden="true" /> : "Confirm delete"}
-                </button>
-                <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(false)}>
-                  Cancel
-                </button>
-              </>
-            ) : (
+            {confirmDelete ? null : (
               <button type="button" disabled={Boolean(busy)} onClick={() => setConfirmDelete(true)}>
                 delete
               </button>
             )}
           </div>
         </div>
+        {confirmDelete ? (
+          <div className="todo-delete-confirm">
+            <p>{todo.children?.length ? "Delete this task and its subtasks?" : "Delete this task?"}</p>
+            <div className="todo-delete-confirm-actions">
+              <button
+                type="button"
+                className="danger"
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  runBusy("delete", async () => {
+                    await onDelete(todo.id);
+                    setConfirmDelete(false);
+                  })
+                }
+              >
+                {busy === "delete" ? <span className="spinner" aria-hidden="true" /> : "Confirm delete"}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                disabled={Boolean(busy)}
+                onClick={() => setConfirmDelete(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
         {open ? (
           <form className="subtask-form" onSubmit={submit}>
             <input

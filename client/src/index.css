@@ -1037,9 +1037,26 @@ button.attendance-chip:focus-visible {
   color: #ffd5d8;
 }
 
-.todo-delete-ask {
-  color: var(--muted);
-  font-size: 0.82rem;
+.todo-delete-confirm {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #5a2a30;
+  border-radius: 10px;
+  background: #2a1518;
+}
+
+.todo-delete-confirm p {
+  margin: 0 0 10px;
+  color: #ffd5d8;
+}
+
+.todo-delete-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.todo-delete-confirm-actions button {
+  flex: 1;
 }
 
 .activity-delete-confirm {
@@ -1607,6 +1624,14 @@ button.attendance-chip:focus-visible {
 
   .todo-actions button {
     padding: 6px 8px;
+  }
+
+  .todo-delete-confirm-actions {
+    flex-direction: column;
+  }
+
+  .todo-delete-confirm-actions button {
+    width: 100%;
   }
 
   .todo-children {
