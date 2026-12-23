@@ -41,7 +41,7 @@ function AnimatedNumber({ value }) {
 
 const PAGES = [
   { id: "dashboard", label: "Dashboard", short: "Home" },
-  { id: "todos", label: "Todo tree", short: "Tasks" },
+  { id: "todos", label: "Todo", short: "Todo" },
   { id: "activities", label: "Activities", short: "Activity" },
   { id: "streaks", label: "Streak activity", short: "Streaks" },
   { id: "settings", label: "Settings", short: "Settings" },
@@ -408,14 +408,15 @@ export default function App() {
         </div>
         <div className="page-head">
           <div>
-            <h1>
-              {page === "dashboard" && "Score dashboard"}
-              {page === "todos" && "Quest tree"}
-              {page === "activities" && "Daily activities"}
-              {page === "manage-activities" && "Manage activities"}
-              {page === "streaks" && "Streak activity"}
-              {page === "settings" && "Settings"}
-            </h1>
+            {page !== "dashboard" ? (
+              <h1>
+                {page === "todos" && "Todo"}
+                {page === "activities" && "Daily activities"}
+                {page === "manage-activities" && "Manage activities"}
+                {page === "streaks" && "Streak activity"}
+                {page === "settings" && "Settings"}
+              </h1>
+            ) : null}
             <p className="muted">Consistency matters. Small steps every day build big goals.</p>
           </div>
           <div className="page-head-actions">
@@ -523,7 +524,7 @@ export default function App() {
         {page === "todos" ? (
           <section className="panel">
             <div className="panel-toolbar">
-              <h2>Tasks</h2>
+              <h2>Todo</h2>
               <div className="todo-toolbar-actions">
                 <button
                   type="button"
@@ -534,7 +535,7 @@ export default function App() {
                   {hideCompleted ? "Show completed" : "Hide completed"}
                 </button>
                 <button className="primary" type="button" onClick={() => setCreateOpen(true)}>
-                  Create task
+                  Create todo
                 </button>
               </div>
             </div>
@@ -542,8 +543,8 @@ export default function App() {
               todos={shownTodos}
               emptyMessage={
                 todos.length && hideCompleted
-                  ? "Completed tasks are hidden."
-                  : "No tasks yet. Create a parent task, then nest subtasks under it."
+                  ? "Completed todos are hidden."
+                  : "No todos yet. Create a parent todo, then nest subtasks under it."
               }
               onView={setViewedTodo}
               onToggle={(todo, event) =>
@@ -566,7 +567,7 @@ export default function App() {
             />
             {createOpen ? (
               <TaskDialog
-                heading="Create task"
+                heading="Create todo"
                 onClose={() => setCreateOpen(false)}
                 onSubmit={async (title, points) => {
                   try {
@@ -585,7 +586,7 @@ export default function App() {
             ) : null}
             {viewedTodo ? (
               <TaskDialog
-                heading="Task"
+                heading="Todo"
                 task={viewedTodo}
                 readOnly
                 onClose={() => setViewedTodo(null)}

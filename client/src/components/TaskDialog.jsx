@@ -7,7 +7,7 @@ export default function TaskDialog({
   onClose,
   onSubmit,
   onToggleComplete,
-  submitLabel = "Create task",
+  submitLabel = "Create todo",
 }) {
   const [text, setText] = useState(task?.title || "");
   const [points, setPoints] = useState(task?.points != null ? String(task.points) : "");
@@ -80,13 +80,13 @@ export default function TaskDialog({
 
         <form onSubmit={submit}>
           <label className="field-label" htmlFor="task-dialog-text">
-            Task text
+            Todo text
           </label>
           {readOnly ? (
             <div id="task-dialog-text" className="task-text-view">
               <label className="task-complete-toggle">
                 {toggling ? (
-                  <span className="todo-check-busy" aria-label="Updating task">
+                  <span className="todo-check-busy" aria-label="Updating todo">
                     <span className="spinner" aria-hidden="true" />
                   </span>
                 ) : (
@@ -106,7 +106,7 @@ export default function TaskDialog({
               id="task-dialog-text"
               ref={textRef}
               className="task-text-input"
-              placeholder="Write the task here"
+              placeholder="Write the todo here"
               value={text}
               onChange={(event) => setText(event.target.value)}
               rows={8}

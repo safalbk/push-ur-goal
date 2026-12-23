@@ -322,6 +322,10 @@ button {
   font-size: 1.7rem;
 }
 
+.page-head p {
+  margin: 4px 0 0;
+}
+
 .timeline {
   display: flex;
   gap: 8px;
@@ -678,7 +682,7 @@ button {
   align-items: center;
   gap: 6px;
   border-radius: 10px;
-  border: 1px solid var(--line);
+  border: 1px solid #8fd9a2;
   padding: 8px 12px;
   background: var(--bg-elev);
   color: var(--text);
@@ -722,19 +726,33 @@ button {
   }
 }
 
+button.attendance-chip.ghost {
+  background: var(--bg-elev);
+  border-color: #8fd9a2;
+  color: var(--text);
+}
+
+button.attendance-chip.ghost:hover {
+  background: #16241c;
+  border-color: #b6f5c4;
+  color: var(--text);
+}
+
+button.attendance-chip.primary,
 .attendance-chip.primary {
-  background: #12351c;
-  border-color: #1f6b34;
-  color: #d9ffe3;
+  background: #26a641;
+  border-color: #39d353;
+  color: #06210d;
+}
+
+button.attendance-chip.primary:hover {
+  background: #39d353;
+  border-color: #6ee785;
+  color: #04180a;
 }
 
 button.attendance-chip {
   cursor: pointer;
-}
-
-button.attendance-chip:hover {
-  border-color: #2c6b3c;
-  color: #d9ffe3;
 }
 
 button.attendance-chip:focus-visible {
@@ -742,8 +760,12 @@ button.attendance-chip:focus-visible {
   outline-offset: 2px;
 }
 
-.today-attendance-hint {
-  margin: -6px 0 12px;
+button.attendance-chip.busy {
+  opacity: 0.78;
+}
+
+.panel .today-attendance-hint {
+  margin: -8px 0 14px;
 }
 
 .link-button {

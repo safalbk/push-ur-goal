@@ -49,7 +49,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
             <span className="todo-collapse-spacer" aria-hidden="true" />
           )}
           {busy === "toggle" ? (
-            <span className="todo-check-busy" aria-label="Updating task">
+            <span className="todo-check-busy" aria-label="Updating todo">
               <span className="spinner" aria-hidden="true" />
             </span>
           ) : (
@@ -64,7 +64,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
             type="button"
             className="title title-button"
             onClick={() => onView(todo)}
-            title="View task text"
+            title="View todo text"
           >
             {todo.title}
           </button>
@@ -82,7 +82,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
         </div>
         {confirmDelete ? (
           <div className="todo-delete-confirm">
-            <p>{todo.children?.length ? "Delete this task and its subtasks?" : "Delete this task?"}</p>
+            <p>{todo.children?.length ? "Delete this todo and its subtasks?" : "Delete this todo?"}</p>
             <div className="todo-delete-confirm-actions">
               <button
                 type="button"
@@ -156,7 +156,7 @@ export default function TodoTree({
   onDelete,
   onAddChild,
   onView,
-  emptyMessage = "No tasks yet. Create a parent task, then nest subtasks under it.",
+  emptyMessage = "No todos yet. Create a parent todo, then nest subtasks under it.",
 }) {
   if (!todos.length) {
     return <p className="muted">{emptyMessage}</p>;
