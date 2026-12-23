@@ -440,8 +440,6 @@ export default function App() {
 
         {error ? <p className="error">{error}</p> : null}
 
-        {page === "dashboard" ? null : scoreStats}
-
         {page === "dashboard" ? (
           <>
             <section className="panel">
