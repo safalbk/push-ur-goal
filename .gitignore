@@ -7,3 +7,4 @@ server/data/*.db-*
 logs/
 .env
 push-ur-goal-firebase-adminsdk-fbsvc-213ee3b578.json
+push-ur-goal-be7e8-firebase-adminsdk-fbsvc-b36d5ab95e.json

@@ -5,7 +5,7 @@ function shortDay(date) {
   return value.toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
 }
 
-export default function ActivityGrid({ grid, dates, onToggle, readOnly = false }) {
+export default function ActivityGrid({ grid, dates, onToggle, readOnly = false, pending = {} }) {
   if (!grid.length) {
     return <p className="muted">Add an activity to start tracking daily attendance.</p>;
   }
@@ -28,27 +28,32 @@ export default function ActivityGrid({ grid, dates, onToggle, readOnly = false }
                 {row.name}
                 {row.points ? <span className="muted"> · {row.points}p</span> : null}
               </td>
-              {row.days.map((day) => (
-                <td key={day.date}>
-                  {readOnly ? (
-                    <span
-                      className={`mark ${day.marked ? "on" : ""} readonly`}
-                      title={`${row.name} on ${day.date}: ${day.marked ? "attended" : "not attended"}`}
-                      aria-label={`${row.name} on ${day.date}: ${day.marked ? "attended" : "not attended"}`}
-                    >
-                      {day.marked ? "✓" : ""}
-                    </span>
-                  ) : (
-                    <button
-                      className={`mark ${day.marked ? "on" : ""}`}
-                      title={`${row.name} on ${day.date}`}
-                      onClick={(event) => onToggle(row.id, day.date, event, day.marked)}
-                    >
-                      {day.marked ? "✓" : ""}
-                    </button>
-                  )}
-                </td>
-              ))}
+              {row.days.map((day) => {
+                const busy = Boolean(pending[`${row.id}:${day.date}`]);
+                return (
+                  <td key={day.date}>
+                    {readOnly ? (
+                      <span
+                        className={`mark ${day.marked ? "on" : ""} readonly`}
+                        title={`${row.name} on ${day.date}: ${day.marked ? "attended" : "not attended"}`}
+                        aria-label={`${row.name} on ${day.date}: ${day.marked ? "attended" : "not attended"}`}
+                      >
+                        {day.marked ? "✓" : ""}
+                      </span>
+                    ) : (
+                      <button
+                        className={`mark ${day.marked ? "on" : ""} ${busy ? "busy" : ""}`}
+                        title={`${row.name} on ${day.date}`}
+                        aria-busy={busy}
+                        disabled={busy}
+                        onClick={(event) => onToggle(row.id, day.date, event, day.marked)}
+                      >
+                        {busy ? <span className="spinner" aria-hidden="true" /> : day.marked ? "✓" : ""}
+                      </button>
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

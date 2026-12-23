@@ -67,10 +67,20 @@ export default function App() {
   const [activityPoints, setActivityPoints] = useState("");
   const [scoreView, setScoreView] = useState(null);
   const [cardPulse, setCardPulse] = useState(0);
+  const [pendingAttendance, setPendingAttendance] = useState({});
+  const pendingAttendanceRef = useRef(new Set());
   const celebrationRef = useRef(null);
   const levelCardRef = useRef(null);
   const pendingCelebrations = useRef(0);
   const latestProfile = useRef(null);
+
+  function attendanceKey(id, date) {
+    return `${id}:${date}`;
+  }
+
+  function isAttendancePending(id, date) {
+    return Boolean(pendingAttendance[attendanceKey(id, date)]);
+  }
 
   async function refresh(nextRange = range) {
     const [nextProfile, nextTodos, nextActivities, nextAnalytics, nextStreaks] = await Promise.all([
@@ -189,12 +199,25 @@ export default function App() {
     setCardPulse((value) => value + 1);
   }
 
-  function toggleAttendance(id, date, event, wasMarked) {
-    return runWithCelebration(() => api.toggleActivity(id, date), {
-      event,
-      shouldCelebrate: (result) => Boolean(result?.marked) && !wasMarked,
-      pointsFrom: (result) => result?.points || 0,
-    });
+  async function toggleAttendance(id, date, event, wasMarked) {
+    const key = attendanceKey(id, date);
+    if (pendingAttendanceRef.current.has(key)) return;
+    pendingAttendanceRef.current.add(key);
+    setPendingAttendance((current) => ({ ...current, [key]: true }));
+    try {
+      await runWithCelebration(() => api.toggleActivity(id, date), {
+        event,
+        shouldCelebrate: (result) => Boolean(result?.marked) && !wasMarked,
+        pointsFrom: (result) => result?.points || 0,
+      });
+    } finally {
+      pendingAttendanceRef.current.delete(key);
+      setPendingAttendance((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+    }
   }
 
   const todayMarks = useMemo(() => {
@@ -334,13 +357,27 @@ export default function App() {
                     <button
                       key={activity.id}
                       type="button"
-                      className={`attendance-chip ${activity.marked ? "primary" : "ghost"}`}
+                      className={`attendance-chip ${activity.marked ? "primary" : "ghost"} ${
+                        isAttendancePending(activity.id, todayKey()) ? "busy" : ""
+                      }`}
                       aria-pressed={activity.marked}
-                      aria-label={`${activity.name}: ${activity.marked ? "attended today" : "not attended today"}`}
+                      aria-busy={isAttendancePending(activity.id, todayKey())}
+                      disabled={isAttendancePending(activity.id, todayKey())}
+                      aria-label={`${activity.name}: ${
+                        isAttendancePending(activity.id, todayKey())
+                          ? "updating attendance"
+                          : activity.marked
+                            ? "attended today"
+                            : "not attended today"
+                      }`}
                       title={activity.marked ? "Click to clear today's attendance" : "Click to mark today's attendance"}
                       onClick={(event) => toggleAttendance(activity.id, todayKey(), event, activity.marked)}
                     >
-                      {activity.marked ? "✓ " : ""}
+                      {isAttendancePending(activity.id, todayKey()) ? (
+                        <span className="spinner" aria-hidden="true" />
+                      ) : activity.marked ? (
+                        "✓ "
+                      ) : null}
                       {activity.name}
                     </button>
                   ))
@@ -522,6 +559,7 @@ export default function App() {
             <ActivityGrid
               grid={analytics.grid}
               dates={analytics.dates}
+              pending={pendingAttendance}
               onToggle={(id, date, event, wasMarked) => toggleAttendance(id, date, event, wasMarked)}
             />
           </section>

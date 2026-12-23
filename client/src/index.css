@@ -576,6 +576,10 @@ button {
   border: 1px solid var(--line);
   background: #10161c;
   color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .mark.on {
@@ -594,12 +598,50 @@ button {
 .attendance-chip {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   border-radius: 10px;
   border: 1px solid var(--line);
   padding: 8px 12px;
   background: var(--bg-elev);
   color: var(--text);
   cursor: default;
+}
+
+.attendance-chip.busy,
+.mark.busy {
+  cursor: progress;
+}
+
+.mark.busy {
+  color: var(--accent);
+}
+
+.mark.on.busy {
+  color: #06210d;
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  flex: 0 0 auto;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.7;
+  }
 }
 
 .attendance-chip.primary {
