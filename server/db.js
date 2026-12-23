@@ -178,6 +178,23 @@ export async function awardPoints({ sourceType, sourceId, date, points }, transa
   return amount;
 }
 
+async function revokeEventDocs(t, docs) {
+  const pRef = profileRef();
+  const profileSnap = await t.get(pRef);
+  let amount = 0;
+  for (const doc of docs) {
+    amount += doc.data().points || 0;
+  }
+  for (const doc of docs) {
+    t.delete(doc.ref);
+  }
+  if (amount !== 0) {
+    const current = profileSnap.data()?.totalScore || 0;
+    t.update(pRef, { totalScore: Math.max(0, current - amount) });
+  }
+  return amount;
+}
+
 export async function revokePoints({ sourceType, sourceId, date }, transaction) {
   const q = scoreEventsCol()
     .where("sourceType", "==", sourceType)
@@ -186,18 +203,7 @@ export async function revokePoints({ sourceType, sourceId, date }, transaction) 
 
   const run = async (t) => {
     const snap = await t.get(q);
-    let amount = 0;
-    for (const doc of snap.docs) {
-      amount += doc.data().points || 0;
-      t.delete(doc.ref);
-    }
-    if (amount !== 0) {
-      const pRef = profileRef();
-      const profileSnap = await t.get(pRef);
-      const current = profileSnap.data()?.totalScore || 0;
-      t.update(pRef, { totalScore: Math.max(0, current - amount) });
-    }
-    return amount;
+    return revokeEventDocs(t, snap.docs);
   };
 
   if (transaction) {
@@ -207,24 +213,23 @@ export async function revokePoints({ sourceType, sourceId, date }, transaction) 
 }
 
 export async function revokeAllForSource(sourceType, sourceId, transaction) {
-  const q = scoreEventsCol()
-    .where("sourceType", "==", sourceType)
-    .where("sourceId", "==", String(sourceId));
+  return revokeAllForSources(sourceType, [sourceId], transaction);
+}
 
+export async function revokeAllForSources(sourceType, sourceIds, transaction) {
   const run = async (t) => {
-    const snap = await t.get(q);
-    let amount = 0;
-    for (const doc of snap.docs) {
-      amount += doc.data().points || 0;
-      t.delete(doc.ref);
+    const snaps = [];
+    for (const sourceId of sourceIds) {
+      snaps.push(
+        await t.get(
+          scoreEventsCol()
+            .where("sourceType", "==", sourceType)
+            .where("sourceId", "==", String(sourceId))
+        )
+      );
     }
-    if (amount !== 0) {
-      const pRef = profileRef();
-      const profileSnap = await t.get(pRef);
-      const current = profileSnap.data()?.totalScore || 0;
-      t.update(pRef, { totalScore: Math.max(0, current - amount) });
-    }
-    return amount;
+    const docs = snaps.flatMap((snap) => snap.docs);
+    return revokeEventDocs(t, docs);
   };
 
   if (transaction) {

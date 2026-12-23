@@ -21,6 +21,7 @@ import {
   listCompletedTodosBetween,
   maxSortOrderForParent,
   revokeAllForSource,
+  revokeAllForSources,
   revokePoints,
   sumScoreEventsBetween,
   updateActivityRow,
@@ -280,9 +281,7 @@ app.delete("/api/todos/:id", async (req, res) => {
 
     const ids = await collectDescendantIds(id);
     await firestore.runTransaction(async (t) => {
-      for (const todoId of ids) {
-        await revokeAllForSource("todo", todoId, t);
-      }
+      await revokeAllForSources("todo", ids, t);
     });
     for (const todoId of ids) {
       await deleteTodoById(todoId);
@@ -367,8 +366,8 @@ app.post("/api/activities/:id/toggle", async (req, res) => {
     const result = await firestore.runTransaction(async (t) => {
       const logSnap = await t.get(logRef);
       if (logSnap.exists) {
-        t.delete(logRef);
         await revokePoints({ sourceType: "activity", sourceId: id, date }, t);
+        t.delete(logRef);
         return { marked: false, date, points: 0 };
       }
       const points = activity.points || 0;
