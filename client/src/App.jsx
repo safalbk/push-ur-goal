@@ -320,6 +320,27 @@ export default function App() {
     );
   }
 
+  const scoreStats = (
+    <section className="stats">
+      <article className="stat">
+        <span>Today score</span>
+        <strong><AnimatedNumber value={(scoreView || profile).todayScore} /></strong>
+      </article>
+      <article className="stat">
+        <span>Period score</span>
+        <strong>{analytics.periodScore}</strong>
+      </article>
+      <article className="stat">
+        <span>Monthly gross</span>
+        <strong><AnimatedNumber value={(scoreView || profile).monthScore} /></strong>
+      </article>
+      <article className="stat">
+        <span>Lifetime total</span>
+        <strong><AnimatedNumber value={(scoreView || profile).totalScore} /></strong>
+      </article>
+    </section>
+  );
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -419,33 +440,10 @@ export default function App() {
 
         {error ? <p className="error">{error}</p> : null}
 
-        <section className="stats">
-          <article className="stat">
-            <span>Today score</span>
-            <strong><AnimatedNumber value={(scoreView || profile).todayScore} /></strong>
-          </article>
-          <article className="stat">
-            <span>Period score</span>
-            <strong>{analytics.periodScore}</strong>
-          </article>
-          <article className="stat">
-            <span>Monthly gross</span>
-            <strong><AnimatedNumber value={(scoreView || profile).monthScore} /></strong>
-          </article>
-          <article className="stat">
-            <span>Lifetime total</span>
-            <strong><AnimatedNumber value={(scoreView || profile).totalScore} /></strong>
-          </article>
-        </section>
+        {page === "dashboard" ? null : scoreStats}
 
         {page === "dashboard" ? (
           <>
-            <DailyScores
-              days={analytics.daily}
-              view={profile.dailyScoreView}
-              onViewChange={saveDailyScoreView}
-            />
-
             <section className="panel">
               <h2>Today attendance</h2>
               <p className="muted edit-hint today-attendance-hint">
@@ -508,6 +506,14 @@ export default function App() {
                 .
               </p>
             </section>
+
+            <DailyScores
+              days={analytics.daily}
+              view={profile.dailyScoreView}
+              onViewChange={saveDailyScoreView}
+            />
+
+            {scoreStats}
 
             <section className="panel">
               <h2>Year score map</h2>

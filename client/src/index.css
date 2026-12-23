@@ -638,11 +638,13 @@ button {
 .habit-grid td.activity-name {
   text-align: left;
   color: var(--text);
-  min-width: 140px;
+  min-width: 156px;
   position: sticky;
   left: 0;
   background: var(--bg-elev);
   padding-right: 10px;
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 .mark {
@@ -1545,13 +1547,13 @@ button.attendance-chip:focus-visible {
 
   .habit-grid th.activity-name,
   .habit-grid td.activity-name {
-    min-width: 112px;
-    max-width: 128px;
-    font-size: 0.72rem;
+    min-width: 124px;
+    max-width: 148px;
+    font-size: 0.9rem;
   }
 
   .hscroll:has(.grid-wrap) .hscroll-viewport::before {
-    left: 112px;
+    left: 124px;
   }
 
   .mark {
