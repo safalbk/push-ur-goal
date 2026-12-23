@@ -806,6 +806,25 @@ button.attendance-chip:focus-visible {
   gap: 10px;
 }
 
+.todo-collapse,
+.todo-collapse-spacer {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+
+.todo-collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-elev);
+  color: var(--text);
+  padding: 0;
+  line-height: 1;
+}
+
 .todo-row.done .title {
   text-decoration: line-through;
   color: var(--muted);
@@ -1568,6 +1587,13 @@ button.attendance-chip:focus-visible {
 
   .todo-row {
     flex-wrap: wrap;
+  }
+
+  .todo-collapse,
+  .todo-collapse-spacer {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
   }
 
   .todo-row .title {

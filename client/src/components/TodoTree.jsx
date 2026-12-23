@@ -2,10 +2,12 @@ import { useState } from "react";
 
 function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState("");
   const [busy, setBusy] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const hasChildren = Boolean(todo.children?.length);
 
   async function runBusy(kind, action) {
     if (busy) return;
@@ -25,6 +27,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
       setTitle("");
       setPoints("");
       setOpen(false);
+      setExpanded(true);
     });
   }
 
@@ -32,6 +35,19 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
     <li>
       <div className="todo-item">
         <div className={`todo-row ${todo.completed ? "done" : ""}`}>
+          {hasChildren ? (
+            <button
+              type="button"
+              className="todo-collapse"
+              aria-expanded={expanded}
+              aria-label={expanded ? `Collapse ${todo.title}` : `Expand ${todo.title}`}
+              onClick={() => setExpanded((value) => !value)}
+            >
+              {expanded ? "▾" : "▸"}
+            </button>
+          ) : (
+            <span className="todo-collapse-spacer" aria-hidden="true" />
+          )}
           {busy === "toggle" ? (
             <span className="todo-check-busy" aria-label="Updating task">
               <span className="spinner" aria-hidden="true" />
@@ -110,7 +126,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
           </form>
         ) : null}
       </div>
-      {todo.children?.length ? (
+      {hasChildren && expanded ? (
         <ul className="todo-children">
           {todo.children.map((child) => (
             <TodoNode
