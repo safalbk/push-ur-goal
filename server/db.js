@@ -1,136 +1,118 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import Database from "better-sqlite3";
+import { FieldValue, firestore } from "./firebase.js";
 import { addDays, toDateKey } from "./dates.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, "data");
-fs.mkdirSync(dataDir, { recursive: true });
+const profileRef = () => firestore.collection("profile").doc("default");
+const metaRef = () => firestore.collection("meta").doc("app");
+const todosCol = () => firestore.collection("todos");
+const activitiesCol = () => firestore.collection("activities");
+const activityLogsCol = () => firestore.collection("activityLogs");
+const scoreEventsCol = () => firestore.collection("scoreEvents");
 
-const db = new Database(path.join(dataDir, "push-ur-goal.db"));
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS profile (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    name TEXT NOT NULL DEFAULT 'Player',
-    total_score INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS todos (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    parent_id INTEGER REFERENCES todos(id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    notes TEXT,
-    points INTEGER,
-    completed INTEGER NOT NULL DEFAULT 0,
-    completed_at TEXT,
-    created_at TEXT NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0
-  );
-
-  CREATE TABLE IF NOT EXISTS activities (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    points INTEGER,
-    created_at TEXT NOT NULL,
-    archived INTEGER NOT NULL DEFAULT 0
-  );
-
-  CREATE TABLE IF NOT EXISTS activity_logs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
-    date TEXT NOT NULL,
-    points_awarded INTEGER NOT NULL DEFAULT 0,
-    UNIQUE(activity_id, date)
-  );
-
-  CREATE TABLE IF NOT EXISTS score_events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    source_type TEXT NOT NULL,
-    source_id INTEGER NOT NULL,
-    date TEXT NOT NULL,
-    points INTEGER NOT NULL,
-    created_at TEXT NOT NULL
-  );
-
-  CREATE INDEX IF NOT EXISTS idx_todos_parent ON todos(parent_id);
-  CREATE INDEX IF NOT EXISTS idx_logs_date ON activity_logs(date);
-  CREATE INDEX IF NOT EXISTS idx_events_date ON score_events(date);
-`);
-
-const profileColumns = db.prepare("PRAGMA table_info(profile)").all();
-if (!profileColumns.some((column) => column.name === "default_range")) {
-  db.exec("ALTER TABLE profile ADD COLUMN default_range TEXT NOT NULL DEFAULT 'month'");
-}
-if (!profileColumns.some((column) => column.name === "daily_score_view")) {
-  db.exec("ALTER TABLE profile ADD COLUMN daily_score_view TEXT NOT NULL DEFAULT 'numbers'");
+function mapTodoDoc(id, data) {
+  return {
+    id,
+    parentId: data.parentId ?? null,
+    title: data.title,
+    notes: data.notes ?? null,
+    points: data.points ?? null,
+    completed: Boolean(data.completed),
+    completedAt: data.completedAt ?? null,
+    createdAt: data.createdAt,
+    sortOrder: data.sortOrder ?? 0,
+  };
 }
 
-const profile = db.prepare("SELECT id FROM profile WHERE id = 1").get();
-if (!profile) {
-  db.prepare(
-    "INSERT INTO profile (id, name, total_score, created_at) VALUES (1, ?, 0, ?)"
-  ).run("Player", new Date().toISOString());
+function rowFromTodoSnap(doc) {
+  return mapTodoDoc(doc.id, doc.data());
 }
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS app_meta (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-  );
-`);
+async function getProfileDoc() {
+  const snap = await profileRef().get();
+  if (snap.exists) return snap;
+  const createdAt = new Date().toISOString();
+  const seed = {
+    name: "Player",
+    totalScore: 0,
+    defaultRange: "month",
+    dailyScoreView: "numbers",
+    createdAt,
+  };
+  await profileRef().set(seed);
+  return profileRef().get();
+}
 
-function seedIfEmpty() {
-  const seeded = db.prepare("SELECT value FROM app_meta WHERE key = 'initialized'").get();
-  if (seeded) return;
+async function seedIfEmpty() {
+  const meta = await metaRef().get();
+  if (meta.exists && meta.data().initialized) return;
 
-  const todoCount = db.prepare("SELECT COUNT(*) AS n FROM todos").get().n;
-  const activityCount = db.prepare("SELECT COUNT(*) AS n FROM activities").get().n;
-  if (todoCount > 0 || activityCount > 0) {
-    db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('initialized', '1')").run();
+  const [todoSnap, activitySnap] = await Promise.all([
+    todosCol().limit(1).get(),
+    activitiesCol().limit(1).get(),
+  ]);
+  if (!todoSnap.empty || !activitySnap.empty) {
+    await metaRef().set({ initialized: true });
     return;
   }
 
   const now = new Date().toISOString();
   const today = toDateKey();
+  const batch = firestore.batch();
 
-  const insertActivity = db.prepare(
-    "INSERT INTO activities (name, points, created_at) VALUES (?, ?, ?)"
-  );
-  const activities = [
+  const activityDefs = [
     ["LeetCode", 10],
     ["Push ups", 5],
     ["Reading", 4],
     ["Deep work", 8],
     ["Walk", 3],
   ];
-  const activityIds = activities.map(([name, points]) =>
-    insertActivity.run(name, points, now).lastInsertRowid
-  );
+  const activityIds = [];
+  for (const [name, points] of activityDefs) {
+    const ref = activitiesCol().doc();
+    activityIds.push(ref.id);
+    batch.set(ref, { name, points, createdAt: now, archived: false });
+  }
 
-  const insertTodo = db.prepare(
-    `INSERT INTO todos (parent_id, title, notes, points, completed, completed_at, created_at, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  );
-
-  const ship = insertTodo.run(null, "Ship weekly goals", "Parent goal with nested work", 15, 0, null, now, 0).lastInsertRowid;
-  const study = insertTodo.run(ship, "Study session", null, 8, 0, null, now, 0).lastInsertRowid;
-  insertTodo.run(study, "Review arrays", null, 3, 0, null, now, 0);
-  insertTodo.run(study, "Solve 2 problems", null, 5, 0, null, now, 1);
-  insertTodo.run(ship, "Write recap notes", null, 4, 0, null, now, 1);
-  insertTodo.run(null, "Plan tomorrow", null, 2, 0, null, now, 1);
-
-  const insertLog = db.prepare(
-    "INSERT INTO activity_logs (activity_id, date, points_awarded) VALUES (?, ?, ?)"
-  );
-  const insertEvent = db.prepare(
-    `INSERT INTO score_events (source_type, source_id, date, points, created_at)
-     VALUES (?, ?, ?, ?, ?)`
-  );
+  const shipRef = todosCol().doc();
+  const studyRef = todosCol().doc();
+  batch.set(shipRef, {
+    parentId: null,
+    title: "Ship weekly goals",
+    notes: "Parent goal with nested work",
+    points: 15,
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    sortOrder: 0,
+  });
+  batch.set(studyRef, {
+    parentId: shipRef.id,
+    title: "Study session",
+    notes: null,
+    points: 8,
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    sortOrder: 0,
+  });
+  const childTodos = [
+    [studyRef.id, "Review arrays", 3, 0],
+    [studyRef.id, "Solve 2 problems", 5, 1],
+    [shipRef.id, "Write recap notes", 4, 1],
+    [null, "Plan tomorrow", 2, 1],
+  ];
+  for (const [parentId, title, points, sortOrder] of childTodos) {
+    const ref = todosCol().doc();
+    batch.set(ref, {
+      parentId,
+      title,
+      notes: null,
+      points,
+      completed: false,
+      completedAt: null,
+      createdAt: now,
+      sortOrder,
+    });
+  }
 
   let total = 0;
   for (let i = 34; i >= 1; i -= 1) {
@@ -138,65 +120,330 @@ function seedIfEmpty() {
     activityIds.forEach((activityId, index) => {
       const shouldMark = (i + index) % 3 !== 0;
       if (!shouldMark) return;
-      const points = activities[index][1];
-      insertLog.run(activityId, date, points);
-      insertEvent.run("activity", activityId, date, points, now);
+      const points = activityDefs[index][1];
+      const logRef = activityLogsCol().doc(`${activityId}_${date}`);
+      batch.set(logRef, { activityId, date, pointsAwarded: points });
+      const eventRef = scoreEventsCol().doc();
+      batch.set(eventRef, {
+        sourceType: "activity",
+        sourceId: activityId,
+        date,
+        points,
+        createdAt: now,
+      });
       total += points;
     });
   }
 
-  db.prepare("UPDATE profile SET total_score = ? WHERE id = 1").run(total);
-  db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('initialized', '1')").run();
+  batch.set(profileRef(), {
+    name: "Player",
+    totalScore: total,
+    defaultRange: "month",
+    dailyScoreView: "numbers",
+    createdAt: now,
+  });
+  batch.set(metaRef(), { initialized: true });
+  await batch.commit();
 }
 
-seedIfEmpty();
+let readyPromise = null;
 
-export function awardPoints({ sourceType, sourceId, date, points }) {
+export function ensureDbReady() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      await getProfileDoc();
+      await seedIfEmpty();
+    })();
+  }
+  return readyPromise;
+}
+
+export async function awardPoints({ sourceType, sourceId, date, points }, transaction) {
   const amount = Number(points) || 0;
   if (amount === 0) return 0;
-  db.prepare(
-    `INSERT INTO score_events (source_type, source_id, date, points, created_at)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(sourceType, sourceId, date, amount, new Date().toISOString());
-  db.prepare("UPDATE profile SET total_score = total_score + ? WHERE id = 1").run(amount);
-  return amount;
-}
+  const createdAt = new Date().toISOString();
+  const eventRef = scoreEventsCol().doc();
+  const pRef = profileRef();
 
-export function revokePoints({ sourceType, sourceId, date }) {
-  const row = db
-    .prepare(
-      `SELECT COALESCE(SUM(points), 0) AS points
-       FROM score_events
-       WHERE source_type = ? AND source_id = ? AND date = ?`
-    )
-    .get(sourceType, sourceId, date);
-  const amount = row?.points || 0;
-  db.prepare(
-    "DELETE FROM score_events WHERE source_type = ? AND source_id = ? AND date = ?"
-  ).run(sourceType, sourceId, date);
-  if (amount !== 0) {
-    db.prepare("UPDATE profile SET total_score = MAX(0, total_score - ?) WHERE id = 1").run(amount);
+  const apply = async (t) => {
+    t.set(eventRef, { sourceType, sourceId: String(sourceId), date, points: amount, createdAt });
+    t.update(pRef, { totalScore: FieldValue.increment(amount) });
+  };
+
+  if (transaction) {
+    await apply(transaction);
+  } else {
+    await firestore.runTransaction(apply);
   }
   return amount;
 }
 
-export function revokeAllForSource(sourceType, sourceId) {
-  const row = db
-    .prepare(
-      `SELECT COALESCE(SUM(points), 0) AS points
-       FROM score_events
-       WHERE source_type = ? AND source_id = ?`
-    )
-    .get(sourceType, sourceId);
-  const amount = row?.points || 0;
-  db.prepare("DELETE FROM score_events WHERE source_type = ? AND source_id = ?").run(
-    sourceType,
-    sourceId
-  );
-  if (amount !== 0) {
-    db.prepare("UPDATE profile SET total_score = MAX(0, total_score - ?) WHERE id = 1").run(amount);
+export async function revokePoints({ sourceType, sourceId, date }, transaction) {
+  const q = scoreEventsCol()
+    .where("sourceType", "==", sourceType)
+    .where("sourceId", "==", String(sourceId))
+    .where("date", "==", date);
+
+  const run = async (t) => {
+    const snap = await t.get(q);
+    let amount = 0;
+    for (const doc of snap.docs) {
+      amount += doc.data().points || 0;
+      t.delete(doc.ref);
+    }
+    if (amount !== 0) {
+      const pRef = profileRef();
+      const profileSnap = await t.get(pRef);
+      const current = profileSnap.data()?.totalScore || 0;
+      t.update(pRef, { totalScore: Math.max(0, current - amount) });
+    }
+    return amount;
+  };
+
+  if (transaction) {
+    return run(transaction);
   }
-  return amount;
+  return firestore.runTransaction(run);
 }
 
-export default db;
+export async function revokeAllForSource(sourceType, sourceId, transaction) {
+  const q = scoreEventsCol()
+    .where("sourceType", "==", sourceType)
+    .where("sourceId", "==", String(sourceId));
+
+  const run = async (t) => {
+    const snap = await t.get(q);
+    let amount = 0;
+    for (const doc of snap.docs) {
+      amount += doc.data().points || 0;
+      t.delete(doc.ref);
+    }
+    if (amount !== 0) {
+      const pRef = profileRef();
+      const profileSnap = await t.get(pRef);
+      const current = profileSnap.data()?.totalScore || 0;
+      t.update(pRef, { totalScore: Math.max(0, current - amount) });
+    }
+    return amount;
+  };
+
+  if (transaction) {
+    return run(transaction);
+  }
+  return firestore.runTransaction(run);
+}
+
+export async function getProfileFields() {
+  const snap = await getProfileDoc();
+  const data = snap.data();
+  return {
+    name: data.name,
+    totalScore: data.totalScore,
+    defaultRange: data.defaultRange,
+    dailyScoreView: data.dailyScoreView,
+  };
+}
+
+export async function updateProfileName(name) {
+  await profileRef().update({ name });
+}
+
+export async function updateProfileSettings(patch) {
+  await profileRef().update(patch);
+}
+
+export async function sumScoreEventsBetween(start, end) {
+  const snap = await scoreEventsCol()
+    .where("date", ">=", start)
+    .where("date", "<=", end)
+    .get();
+  return snap.docs.reduce((sum, doc) => sum + (doc.data().points || 0), 0);
+}
+
+export async function dailyScoreMap(start, end) {
+  const snap = await scoreEventsCol()
+    .where("date", ">=", start)
+    .where("date", "<=", end)
+    .get();
+  const map = {};
+  for (const doc of snap.docs) {
+    const { date, points } = doc.data();
+    map[date] = (map[date] || 0) + (points || 0);
+  }
+  return map;
+}
+
+export async function listAllTodos() {
+  const snap = await todosCol().get();
+  return snap.docs
+    .map(rowFromTodoSnap)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id));
+}
+
+export async function getTodo(id) {
+  const snap = await todosCol().doc(id).get();
+  if (!snap.exists) return null;
+  return rowFromTodoSnap(snap);
+}
+
+export async function collectDescendantIds(id) {
+  const snap = await todosCol().get();
+  const byParent = new Map();
+  for (const doc of snap.docs) {
+    const parentId = doc.data().parentId ?? null;
+    if (!byParent.has(parentId)) byParent.set(parentId, []);
+    byParent.get(parentId).push(doc.id);
+  }
+  const ids = [];
+  const walk = (nodeId) => {
+    ids.push(nodeId);
+    for (const childId of byParent.get(nodeId) || []) walk(childId);
+  };
+  walk(id);
+  return ids;
+}
+
+export async function maxSortOrderForParent(parentId) {
+  const snap = await todosCol().where("parentId", "==", parentId).get();
+  let max = -1;
+  for (const doc of snap.docs) {
+    const order = doc.data().sortOrder ?? 0;
+    if (order > max) max = order;
+  }
+  return max;
+}
+
+export async function createTodo(payload) {
+  const ref = todosCol().doc();
+  await ref.set(payload);
+  const snap = await ref.get();
+  return rowFromTodoSnap(snap);
+}
+
+export async function updateTodoRow(id, data) {
+  await todosCol().doc(id).update(data);
+}
+
+export async function deleteTodoById(id) {
+  await todosCol().doc(id).delete();
+}
+
+export async function listActivities() {
+  const snap = await activitiesCol().where("archived", "==", false).get();
+  return snap.docs.map((doc) => ({
+    id: doc.id,
+    name: doc.data().name,
+    points: doc.data().points ?? null,
+    createdAt: doc.data().createdAt,
+  }));
+}
+
+export async function getActivity(id) {
+  const snap = await activitiesCol().doc(id).get();
+  if (!snap.exists) return null;
+  const data = snap.data();
+  return { id: snap.id, ...data };
+}
+
+export async function createActivity(payload) {
+  const ref = activitiesCol().doc();
+  await ref.set(payload);
+  const snap = await ref.get();
+  const data = snap.data();
+  return { id: snap.id, name: data.name, points: data.points ?? null, createdAt: data.createdAt };
+}
+
+export async function updateActivityRow(id, data) {
+  await activitiesCol().doc(id).update(data);
+}
+
+export async function deleteActivityById(id) {
+  const logs = await activityLogsCol().where("activityId", "==", id).get();
+  const batch = firestore.batch();
+  logs.docs.forEach((doc) => batch.delete(doc.ref));
+  batch.delete(activitiesCol().doc(id));
+  await batch.commit();
+}
+
+export async function getActivityLog(activityId, date) {
+  const snap = await activityLogsCol().doc(`${activityId}_${date}`).get();
+  if (!snap.exists) return null;
+  return { id: snap.id, ...snap.data() };
+}
+
+export async function setActivityLog(activityId, date, pointsAwarded) {
+  const ref = activityLogsCol().doc(`${activityId}_${date}`);
+  await ref.set({ activityId, date, pointsAwarded });
+}
+
+export async function deleteActivityLog(activityId, date) {
+  await activityLogsCol().doc(`${activityId}_${date}`).delete();
+}
+
+export async function listActivityLogsUpTo(date) {
+  const snap = await activityLogsCol().where("date", "<=", date).get();
+  return snap.docs.map((doc) => ({
+    activityId: doc.data().activityId,
+    date: doc.data().date,
+  }));
+}
+
+export async function listActivityLogsBetween(start, end) {
+  const snap = await activityLogsCol()
+    .where("date", ">=", start)
+    .where("date", "<=", end)
+    .get();
+  return snap.docs.map((doc) => ({
+    activityId: doc.data().activityId,
+    date: doc.data().date,
+  }));
+}
+
+export async function listCompletedTodosBetween(start, end) {
+  const snap = await todosCol().where("completed", "==", true).get();
+  return snap.docs
+    .map((doc) => {
+      const data = doc.data();
+      const day = data.completedAt ? String(data.completedAt).slice(0, 10) : null;
+      return {
+        id: doc.id,
+        title: data.title,
+        points: data.points ?? null,
+        completedAt: data.completedAt ?? null,
+        day,
+      };
+    })
+    .filter((row) => row.day && row.day >= start && row.day <= end)
+    .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)));
+}
+
+async function deleteCollection(col) {
+  const snap = await col.get();
+  let batch = firestore.batch();
+  let count = 0;
+  for (const doc of snap.docs) {
+    batch.delete(doc.ref);
+    count += 1;
+    if (count >= 400) {
+      await batch.commit();
+      batch = firestore.batch();
+      count = 0;
+    }
+  }
+  if (count > 0) await batch.commit();
+}
+
+export async function resetAllData() {
+  await deleteCollection(activityLogsCol());
+  await deleteCollection(scoreEventsCol());
+  await deleteCollection(todosCol());
+  await deleteCollection(activitiesCol());
+  await profileRef().set({
+    name: "Player",
+    totalScore: 0,
+    defaultRange: "month",
+    dailyScoreView: "numbers",
+    createdAt: new Date().toISOString(),
+  });
+  await metaRef().set({ initialized: true });
+}
