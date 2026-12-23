@@ -4,25 +4,45 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState("");
+  const [busy, setBusy] = useState("");
+
+  async function runBusy(kind, action) {
+    if (busy) return;
+    setBusy(kind);
+    try {
+      await action();
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function submit(event) {
     event.preventDefault();
     if (!title.trim()) return;
-    await onAddChild(todo.id, title.trim(), points);
-    setTitle("");
-    setPoints("");
-    setOpen(false);
+    await runBusy("add", async () => {
+      await onAddChild(todo.id, title.trim(), points);
+      setTitle("");
+      setPoints("");
+      setOpen(false);
+    });
   }
 
   return (
     <li>
       <div className="todo-item">
         <div className={`todo-row ${todo.completed ? "done" : ""}`}>
-          <input
-            type="checkbox"
-            checked={todo.completed}
-            onChange={(event) => onToggle(todo, event)}
-          />
+          {busy === "toggle" ? (
+            <span className="todo-check-busy" aria-label="Updating task">
+              <span className="spinner" aria-hidden="true" />
+            </span>
+          ) : (
+            <input
+              type="checkbox"
+              checked={todo.completed}
+              disabled={Boolean(busy)}
+              onChange={(event) => runBusy("toggle", () => onToggle(todo, event))}
+            />
+          )}
           <button
             type="button"
             className="title title-button"
@@ -33,11 +53,15 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
           </button>
           {todo.points != null ? <span className="points-pill">{todo.points} pts</span> : null}
           <div className="todo-actions">
-            <button type="button" onClick={() => setOpen((value) => !value)}>
+            <button type="button" disabled={Boolean(busy)} onClick={() => setOpen((value) => !value)}>
               + subtask
             </button>
-            <button type="button" onClick={() => onDelete(todo.id)}>
-              delete
+            <button
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => runBusy("delete", () => onDelete(todo.id))}
+            >
+              {busy === "delete" ? <span className="spinner" aria-hidden="true" /> : "delete"}
             </button>
           </div>
         </div>
@@ -48,6 +72,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
               placeholder="Subtask title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
+              disabled={busy === "add"}
             />
             <input
               className="inline-input"
@@ -56,9 +81,10 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
               placeholder="Points"
               value={points}
               onChange={(event) => setPoints(event.target.value)}
+              disabled={busy === "add"}
             />
-            <button className="primary" type="submit">
-              Add
+            <button className="primary" type="submit" disabled={busy === "add"}>
+              {busy === "add" ? <span className="spinner" aria-hidden="true" /> : "Add"}
             </button>
           </form>
         ) : null}

@@ -5,16 +5,36 @@ export function todayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+let pendingRequests = 0;
+const busyListeners = new Set();
+
+function notifyBusy() {
+  for (const listener of busyListeners) listener(pendingRequests);
+}
+
+export function subscribeApiBusy(listener) {
+  busyListeners.add(listener);
+  listener(pendingRequests);
+  return () => busyListeners.delete(listener);
+}
+
 async function request(path, options = {}) {
-  const response = await fetch(path, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error || "Request failed");
+  pendingRequests += 1;
+  notifyBusy();
+  try {
+    const response = await fetch(path, {
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      ...options,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || "Request failed");
+    }
+    return data;
+  } finally {
+    pendingRequests = Math.max(0, pendingRequests - 1);
+    notifyBusy();
   }
-  return data;
 }
 
 export const api = {

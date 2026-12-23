@@ -108,7 +108,14 @@ export default function TaskDialog({
               </button>
               {readOnly ? null : (
                 <button className="primary" type="submit" disabled={!text.trim() || saving}>
-                  {saving ? "Saving..." : submitLabel}
+                  {saving ? (
+                    <>
+                      <span className="spinner" aria-hidden="true" />
+                      Saving...
+                    </>
+                  ) : (
+                    submitLabel
+                  )}
                 </button>
               )}
             </div>

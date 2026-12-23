@@ -7,6 +7,7 @@ import TodoTree from "./components/TodoTree";
 import TaskDialog from "./components/TaskDialog";
 import StreakActivity from "./components/StreakActivity";
 import Celebration from "./components/Celebration";
+import ApiBusy from "./components/ApiBusy";
 import { unlockCelebrationSound } from "./celebration";
 import "./index.css";
 
@@ -68,6 +69,7 @@ export default function App() {
   const [scoreView, setScoreView] = useState(null);
   const [cardPulse, setCardPulse] = useState(0);
   const [pendingAttendance, setPendingAttendance] = useState({});
+  const [busyAction, setBusyAction] = useState("");
   const pendingAttendanceRef = useRef(new Set());
   const celebrationRef = useRef(null);
   const levelCardRef = useRef(null);
@@ -113,6 +115,8 @@ export default function App() {
   }, []);
 
   async function saveDefaultPeriod(nextRange) {
+    if (busyAction) return;
+    setBusyAction("default-period");
     try {
       setError("");
       const saved = await api.updateSettings(nextRange);
@@ -121,6 +125,8 @@ export default function App() {
       setAnalytics(await api.analytics(saved.defaultRange));
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusyAction("");
     }
   }
 
@@ -139,10 +145,13 @@ export default function App() {
 
   async function changeRange(nextRange) {
     setRange(nextRange);
+    setBusyAction("range");
     try {
       setAnalytics(await api.analytics(nextRange));
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusyAction("");
     }
   }
 
@@ -304,16 +313,23 @@ export default function App() {
             </h1>
             <p className="muted">Consistency matters. Small steps every day build big goals.</p>
           </div>
-          <div className="timeline">
-            {PERIODS.map(([id, label]) => (
-              <button
-                key={id}
-                className={range === id ? "active" : ""}
-                onClick={() => changeRange(id)}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="page-head-actions">
+            <ApiBusy />
+            <div className="timeline">
+              {PERIODS.map(([id, label]) => (
+                <button
+                  key={id}
+                  className={range === id ? "active" : ""}
+                  disabled={busyAction === "range"}
+                  onClick={() => changeRange(id)}
+                >
+                  {busyAction === "range" && range === id ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : null}
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -503,8 +519,12 @@ export default function App() {
                   type="button"
                   className={profile.defaultRange === id ? "active" : ""}
                   aria-pressed={profile.defaultRange === id}
+                  disabled={busyAction === "default-period"}
                   onClick={() => saveDefaultPeriod(id)}
                 >
+                  {busyAction === "default-period" && profile.defaultRange === id ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : null}
                   {label}
                 </button>
               ))}
@@ -519,6 +539,7 @@ export default function App() {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!activityName.trim()) return;
+                setBusyAction("create-activity");
                 run(async () => {
                   await api.createActivity({
                     name: activityName.trim(),
@@ -526,7 +547,7 @@ export default function App() {
                   });
                   setActivityName("");
                   setActivityPoints("");
-                });
+                }).finally(() => setBusyAction(""));
               }}
             >
               <input
@@ -541,8 +562,8 @@ export default function App() {
                 value={activityPoints}
                 onChange={(event) => setActivityPoints(event.target.value)}
               />
-              <button className="primary" type="submit">
-                Add activity
+              <button className="primary" type="submit" disabled={busyAction === "create-activity"}>
+                {busyAction === "create-activity" ? <span className="spinner" aria-hidden="true" /> : "Add activity"}
               </button>
             </form>
             <div className="form-row">
@@ -550,9 +571,17 @@ export default function App() {
                 <button
                   key={activity.id}
                   className="danger"
-                  onClick={() => run(() => api.deleteActivity(activity.id))}
+                  disabled={busyAction === `delete-activity:${activity.id}`}
+                  onClick={() => {
+                    setBusyAction(`delete-activity:${activity.id}`);
+                    run(() => api.deleteActivity(activity.id)).finally(() => setBusyAction(""));
+                  }}
                 >
-                  Delete {activity.name}
+                  {busyAction === `delete-activity:${activity.id}` ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : (
+                    `Delete ${activity.name}`
+                  )}
                 </button>
               ))}
             </div>

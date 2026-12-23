@@ -327,6 +327,46 @@ button {
   gap: 8px;
 }
 
+.timeline button,
+.default-period button,
+.modal-actions .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.api-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.todo-check-busy {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.todo-actions .spinner,
+.subtask-form .spinner,
+.form-row .spinner,
+.danger .spinner {
+  color: currentColor;
+}
+
 .default-period {
   flex-wrap: wrap;
 }
