@@ -42,12 +42,13 @@ npm run reset-data
 ## Deploy on Render
 
 1. Push this repo to GitHub/GitLab and create a **Web Service** on [Render](https://render.com/), or use **Blueprint** with [`render.yaml`](render.yaml).
-2. **Build command:** `npm run install:all && npm run build --prefix client`
-3. **Start command:** `npm run start --prefix server`
-4. **Environment variables:**
+2. **Root directory** must be blank (repository root). Do **not** set it to `server` or `client`, or scripts like `render:build` will not be found.
+3. **Build command:** `npm run render:build` (installs server + client deps and builds the React app)
+4. **Start command:** `npm run start --prefix server`
+5. **Environment variables:**
    - `NODE_ENV` = `production`
    - `FIREBASE_SERVICE_ACCOUNT` = full service account JSON (paste as secret; Render supports multiline JSON)
-5. Open the service URL — static files and `/api/*` are served by Express.
+6. Open the service URL — static files and `/api/*` are served by Express.
 
 Firestore security rules can deny all client access; only the server uses the Admin SDK.
 
