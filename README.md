@@ -43,7 +43,7 @@ npm run reset-data
 
 1. Push this repo to GitHub/GitLab and create a **Web Service** on [Render](https://render.com/), or use **Blueprint** with [`render.yaml`](render.yaml).
 2. **Root directory** must be blank (repository root). Do **not** set it to `server` or `client`, or scripts like `render:build` will not be found.
-3. **Build command:** `npm run render:build` (installs server + client deps and builds the React app)
+3. **Build command:** `npm run render:build` (installs server + client deps, including Vite for the production build)
 4. **Start command:** `npm run start --prefix server`
 5. **Environment variables:**
    - `NODE_ENV` = `production`
