@@ -371,6 +371,42 @@ button {
   flex-wrap: wrap;
 }
 
+.database-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.database-stats div {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.database-stats span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.database-stats strong {
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.database-confirm {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #5a2a30;
+  border-radius: 12px;
+  background: #2a1518;
+}
+
+.database-confirm p {
+  margin: 0 0 10px;
+}
+
 .timeline button,
 .ghost,
 .primary,

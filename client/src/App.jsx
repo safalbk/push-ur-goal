@@ -70,6 +70,9 @@ export default function App() {
   const [cardPulse, setCardPulse] = useState(0);
   const [pendingAttendance, setPendingAttendance] = useState({});
   const [busyAction, setBusyAction] = useState("");
+  const [databaseStats, setDatabaseStats] = useState(null);
+  const [databaseAction, setDatabaseAction] = useState(null);
+  const [databaseConfirm, setDatabaseConfirm] = useState("");
   const pendingAttendanceRef = useRef(new Set());
   const celebrationRef = useRef(null);
   const levelCardRef = useRef(null);
@@ -99,6 +102,45 @@ export default function App() {
     setActivities(nextActivities);
     setAnalytics(nextAnalytics);
     setStreaks(nextStreaks);
+  }
+
+  useEffect(() => {
+    if (page !== "settings") return undefined;
+    let cancelled = false;
+    api
+      .databaseStats()
+      .then((stats) => {
+        if (!cancelled) setDatabaseStats(stats);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page]);
+
+  async function runDatabaseAction() {
+    if (!databaseAction) return;
+    const expected = databaseAction === "reset" ? "RESET" : "DELETE";
+    if (databaseConfirm.trim() !== expected) {
+      setError(`Type ${expected} to confirm`);
+      return;
+    }
+    setBusyAction("database");
+    try {
+      setError("");
+      const stats =
+        databaseAction === "reset" ? await api.resetDatabase() : await api.deleteDatabase();
+      setDatabaseStats(stats);
+      setDatabaseAction(null);
+      setDatabaseConfirm("");
+      await refresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyAction("");
+    }
   }
 
   useEffect(() => {
@@ -591,6 +633,83 @@ export default function App() {
               pending={pendingAttendance}
               onToggle={(id, date, event, wasMarked) => toggleAttendance(id, date, event, wasMarked)}
             />
+          </section>
+
+          <section className="panel">
+            <h2>Database manager</h2>
+            <p className="muted">
+              Reset restores the app to empty defaults. Delete removes all tasks, activities, attendance, and scores.
+            </p>
+            {databaseStats ? (
+              <div className="database-stats">
+                <div><span>Tasks</span><strong>{databaseStats.todos}</strong></div>
+                <div><span>Activities</span><strong>{databaseStats.activities}</strong></div>
+                <div><span>Attendance logs</span><strong>{databaseStats.activityLogs}</strong></div>
+                <div><span>Score events</span><strong>{databaseStats.scoreEvents}</strong></div>
+                <div><span>Total score</span><strong>{databaseStats.totalScore}</strong></div>
+              </div>
+            ) : (
+              <p className="muted">Loading database counts...</p>
+            )}
+            <div className="form-row">
+              <button
+                type="button"
+                className="danger"
+                disabled={busyAction === "database"}
+                onClick={() => {
+                  setDatabaseAction("reset");
+                  setDatabaseConfirm("");
+                }}
+              >
+                Reset database
+              </button>
+              <button
+                type="button"
+                className="danger"
+                disabled={busyAction === "database"}
+                onClick={() => {
+                  setDatabaseAction("delete");
+                  setDatabaseConfirm("");
+                }}
+              >
+                Delete database
+              </button>
+            </div>
+            {databaseAction ? (
+              <div className="database-confirm">
+                <p>
+                  This cannot be undone. Type <strong>{databaseAction === "reset" ? "RESET" : "DELETE"}</strong> to
+                  confirm.
+                </p>
+                <div className="form-row">
+                  <input
+                    value={databaseConfirm}
+                    onChange={(event) => setDatabaseConfirm(event.target.value)}
+                    placeholder={databaseAction === "reset" ? "RESET" : "DELETE"}
+                    aria-label="Database confirmation"
+                  />
+                  <button
+                    type="button"
+                    className="danger"
+                    disabled={busyAction === "database"}
+                    onClick={runDatabaseAction}
+                  >
+                    {busyAction === "database" ? <span className="spinner" aria-hidden="true" /> : "Confirm"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    disabled={busyAction === "database"}
+                    onClick={() => {
+                      setDatabaseAction(null);
+                      setDatabaseConfirm("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </section>
           </>
         ) : null}

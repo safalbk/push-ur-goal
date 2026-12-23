@@ -438,6 +438,23 @@ async function deleteCollection(col) {
   if (count > 0) await batch.commit();
 }
 
+export async function getDatabaseStats() {
+  const [todos, activities, activityLogs, scoreEvents, profile] = await Promise.all([
+    todosCol().get(),
+    activitiesCol().get(),
+    activityLogsCol().get(),
+    scoreEventsCol().get(),
+    getProfileFields(),
+  ]);
+  return {
+    todos: todos.size,
+    activities: activities.size,
+    activityLogs: activityLogs.size,
+    scoreEvents: scoreEvents.size,
+    totalScore: profile.totalScore || 0,
+  };
+}
+
 export async function resetAllData() {
   await deleteCollection(activityLogsCol());
   await deleteCollection(scoreEventsCol());

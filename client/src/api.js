@@ -68,4 +68,15 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(typeof settings === "string" ? { defaultRange: settings } : settings),
     }),
+  databaseStats: () => request("/api/database"),
+  resetDatabase: () =>
+    request("/api/database/reset", {
+      method: "POST",
+      body: JSON.stringify({ confirm: "RESET" }),
+    }),
+  deleteDatabase: () =>
+    request("/api/database/delete", {
+      method: "POST",
+      body: JSON.stringify({ confirm: "DELETE" }),
+    }),
 };

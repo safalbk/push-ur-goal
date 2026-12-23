@@ -12,6 +12,7 @@ import {
   deleteTodoById,
   ensureDbReady,
   getActivity,
+  getDatabaseStats,
   getProfileFields,
   getTodo,
   listActivities,
@@ -27,6 +28,7 @@ import {
   updateActivityRow,
   updateProfileName,
   updateProfileSettings,
+  resetAllData,
 } from "./db.js";
 import { firestore } from "./firebase.js";
 
@@ -172,6 +174,31 @@ app.patch("/api/settings", async (req, res) => {
     res.status(500).json({ error: "Failed to update settings" });
   }
 });
+
+app.get("/api/database", async (_req, res) => {
+  try {
+    res.json(await getDatabaseStats());
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to load database stats" });
+  }
+});
+
+async function wipeDatabase(req, res, expectedConfirm) {
+  try {
+    if (String(req.body?.confirm || "") !== expectedConfirm) {
+      return res.status(400).json({ error: `Type ${expectedConfirm} to confirm` });
+    }
+    await resetAllData();
+    res.json({ ok: true, ...(await getDatabaseStats()) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to update database" });
+  }
+}
+
+app.post("/api/database/reset", (req, res) => wipeDatabase(req, res, "RESET"));
+app.post("/api/database/delete", (req, res) => wipeDatabase(req, res, "DELETE"));
 
 app.patch("/api/profile", async (req, res) => {
   try {
