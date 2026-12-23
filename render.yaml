@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: push-ur-goal
+    runtime: node
+    buildCommand: npm run install:all && npm run build --prefix client
+    startCommand: npm run start --prefix server
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false

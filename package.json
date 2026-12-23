@@ -8,7 +8,9 @@
     "dev": "concurrently -n server,client -c green,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "server": "npm run dev --prefix server",
     "client": "npm run dev --prefix client",
-    "build": "npm run build --prefix client"
+    "build": "npm run build --prefix client",
+    "start": "npm run start --prefix server",
+    "reset-data": "node server/reset-data.js"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

@@ -9,7 +9,20 @@ Gamified todo and daily activity tracker.
 - Daily score plus monthly gross total
 - Activity attendance grid: one row per activity, one column per day
 
-## Run
+Data is stored in **Firebase Firestore**. The Express API and production React build are served from a **single Render Web Service**.
+
+## Local development
+
+### 1. Firebase
+
+1. Create a project in [Firebase Console](https://console.firebase.google.com/).
+2. Enable **Firestore** (production mode is fine).
+3. **Project settings → Service accounts → Generate new private key** and save the JSON.
+4. Copy [`.env.example`](.env.example) to `.env` in the repo root and set `FIREBASE_SERVICE_ACCOUNT` to the **minified JSON on one line** (or set the variable in your shell).
+
+Optional: deploy composite indexes from [`firestore.indexes.json`](firestore.indexes.json) with the Firebase CLI (`firebase deploy --only firestore:indexes`). The first API error in the console also links to create any missing index.
+
+### 2. Run
 
 ```bash
 npm install
@@ -17,5 +30,34 @@ npm run install:all
 npm run dev
 ```
 
-- App: http://localhost:5173
+- App: http://localhost:5173 (Vite proxies `/api` to the server)
 - API: http://localhost:3001
+
+Reset all data (Firestore):
+
+```bash
+npm run reset-data
+```
+
+## Deploy on Render
+
+1. Push this repo to GitHub/GitLab and create a **Web Service** on [Render](https://render.com/), or use **Blueprint** with [`render.yaml`](render.yaml).
+2. **Build command:** `npm run install:all && npm run build --prefix client`
+3. **Start command:** `npm run start --prefix server`
+4. **Environment variables:**
+   - `NODE_ENV` = `production`
+   - `FIREBASE_SERVICE_ACCOUNT` = full service account JSON (paste as secret; Render supports multiline JSON)
+5. Open the service URL — static files and `/api/*` are served by Express.
+
+Firestore security rules can deny all client access; only the server uses the Admin SDK.
+
+## Project layout
+
+| Path | Role |
+|------|------|
+| [`client/`](client/) | Vite + React UI |
+| [`server/`](server/) | Express API + Firestore access |
+| [`render.yaml`](render.yaml) | Render blueprint |
+| [`firestore.indexes.json`](firestore.indexes.json) | Firestore composite indexes |
+
+Legacy `server/populate-*.js` scripts were written for SQLite and are not used with Firestore.
