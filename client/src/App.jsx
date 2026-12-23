@@ -78,6 +78,7 @@ export default function App() {
   const [hideCompleted, setHideCompleted] = useState(() => localStorage.getItem(HIDE_COMPLETED_KEY) === "1");
   const [activityName, setActivityName] = useState("");
   const [activityPoints, setActivityPoints] = useState("");
+  const [confirmDeleteActivityId, setConfirmDeleteActivityId] = useState(null);
   const [scoreView, setScoreView] = useState(null);
   const [cardPulse, setCardPulse] = useState(0);
   const [pendingAttendance, setPendingAttendance] = useState({});
@@ -655,23 +656,49 @@ export default function App() {
               </button>
             </form>
             <div className="form-row">
-              {activities.map((activity) => (
-                <button
-                  key={activity.id}
-                  className="danger"
-                  disabled={busyAction === `delete-activity:${activity.id}`}
-                  onClick={() => {
-                    setBusyAction(`delete-activity:${activity.id}`);
-                    run(() => api.deleteActivity(activity.id)).finally(() => setBusyAction(""));
-                  }}
-                >
-                  {busyAction === `delete-activity:${activity.id}` ? (
-                    <span className="spinner" aria-hidden="true" />
-                  ) : (
-                    `Delete ${activity.name}`
-                  )}
-                </button>
-              ))}
+              {activities.map((activity) =>
+                confirmDeleteActivityId === activity.id ? (
+                  <div key={activity.id} className="activity-delete-confirm">
+                    <span>Delete {activity.name}?</span>
+                    <button
+                      type="button"
+                      className="danger"
+                      disabled={busyAction === `delete-activity:${activity.id}`}
+                      onClick={() => {
+                        setBusyAction(`delete-activity:${activity.id}`);
+                        run(async () => {
+                          await api.deleteActivity(activity.id);
+                          setConfirmDeleteActivityId(null);
+                        }).finally(() => setBusyAction(""));
+                      }}
+                    >
+                      {busyAction === `delete-activity:${activity.id}` ? (
+                        <span className="spinner" aria-hidden="true" />
+                      ) : (
+                        "Confirm delete"
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={busyAction === `delete-activity:${activity.id}`}
+                      onClick={() => setConfirmDeleteActivityId(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    key={activity.id}
+                    type="button"
+                    className="danger"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => setConfirmDeleteActivityId(activity.id)}
+                  >
+                    Delete {activity.name}
+                  </button>
+                )
+              )}
             </div>
             <ActivityGrid
               grid={analytics.grid}

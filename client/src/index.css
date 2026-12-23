@@ -1021,6 +1021,17 @@ button.attendance-chip:focus-visible {
   font-size: 0.82rem;
 }
 
+.activity-delete-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.activity-delete-confirm span {
+  color: var(--muted);
+}
+
 .subtask-form {
   display: flex;
   gap: 8px;
