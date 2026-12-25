@@ -32,6 +32,7 @@ npm run dev
 
 - App: http://localhost:5173 (Vite proxies `/api` to the server)
 - API: http://localhost:3001
+- Create an account or log in. The first account receives any existing tracker data. Access tokens last 5 minutes, refresh tokens last 1 day, deleted tokens are kept for 2 days, and tokens older than 3 days are removed.
 
 Reset all data (Firestore):
 

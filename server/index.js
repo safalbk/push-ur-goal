@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
 import {
+  activityLogsCollection,
   awardPoints,
+  claimLegacyData,
   collectDescendantIds,
   createActivity,
   createTodo,
@@ -24,16 +26,28 @@ import {
   revokeAllForSource,
   revokeAllForSources,
   revokePoints,
+  runWithUser,
   sumScoreEventsBetween,
+  todosCollection,
   updateActivityRow,
   updateProfileName,
   updateProfileSettings,
   resetAllData,
 } from "./db.js";
+import {
+  authenticateAccessToken,
+  cleanupTokens,
+  getUserById,
+  issueSession,
+  loginUser,
+  readBearer,
+  registerUser,
+  rotateRefreshToken,
+  softDeleteToken,
+  startTokenCleanup,
+  validateCredentials,
+} from "./auth.js";
 import { firestore } from "./firebase.js";
-
-const todosCollection = () => firestore.collection("todos");
-const activityLogsCollection = () => firestore.collection("activityLogs");
 import {
   addDays,
   isDateKey,
@@ -50,6 +64,99 @@ app.use(cors());
 app.use(express.json());
 
 await ensureDbReady();
+startTokenCleanup();
+
+function sendAuthError(res, error, fallback) {
+  const status = error.status || 500;
+  if (status >= 500) console.error(error);
+  res.status(status).json({ error: status >= 500 ? fallback : error.message });
+}
+
+app.post("/api/auth/register", async (req, res) => {
+  try {
+    const parsed = validateCredentials({ ...req.body, requireName: false });
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const user = await registerUser(parsed);
+    await claimLegacyData(user.id);
+    const session = await issueSession(user.id);
+    const fresh = await getUserById(user.id);
+    res.status(201).json({ user: fresh, ...session });
+  } catch (error) {
+    sendAuthError(res, error, "Failed to create account");
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const parsed = validateCredentials(req.body || {});
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const user = await loginUser(parsed);
+    await claimLegacyData(user.id);
+    const session = await issueSession(user.id);
+    res.json({ user, ...session });
+  } catch (error) {
+    sendAuthError(res, error, "Failed to log in");
+  }
+});
+
+app.post("/api/auth/refresh", async (req, res) => {
+  try {
+    const refreshToken = String(req.body?.refreshToken || "");
+    if (!refreshToken) return res.status(400).json({ error: "Refresh token is required" });
+    const session = await rotateRefreshToken(refreshToken);
+    res.json(session);
+  } catch (error) {
+    sendAuthError(res, error, "Failed to refresh session");
+  }
+});
+
+app.get("/api/auth/me", async (req, res) => {
+  try {
+    const record = await authenticateAccessToken(readBearer(req));
+    if (!record) return res.status(401).json({ error: "Not logged in" });
+    const user = await getUserById(record.userId);
+    if (!user) return res.status(401).json({ error: "Not logged in" });
+    res.json({ user, accessExpiresAt: record.expiresAt });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to check session" });
+  }
+});
+
+app.post("/api/auth/logout", async (req, res) => {
+  try {
+    const accessToken = readBearer(req);
+    const refreshToken = String(req.body?.refreshToken || "");
+    await Promise.all([softDeleteToken(accessToken), softDeleteToken(refreshToken)]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to log out" });
+  }
+});
+
+app.use("/api", async (req, res, next) => {
+  if (
+    req.path === "/health" ||
+    req.path === "/auth/register" ||
+    req.path === "/auth/login" ||
+    req.path === "/auth/refresh" ||
+    req.path === "/auth/me" ||
+    req.path === "/auth/logout"
+  ) {
+    return next();
+  }
+
+  try {
+    const record = await authenticateAccessToken(readBearer(req));
+    if (!record) return res.status(401).json({ error: "Not logged in" });
+    req.userId = record.userId;
+    return runWithUser(record.userId, () => next());
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Failed to check session" });
+  }
+});
 
 function clientToday(req) {
   const value = req.query.today || req.body?.today;

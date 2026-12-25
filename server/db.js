@@ -1,12 +1,35 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { FieldValue, firestore } from "./firebase.js";
 import { addDays, toDateKey } from "./dates.js";
 
-const profileRef = () => firestore.collection("profile").doc("default");
+const userScope = new AsyncLocalStorage();
+
+export function runWithUser(userId, fn) {
+  return userScope.run({ userId }, fn);
+}
+
+export function currentUserId() {
+  const userId = userScope.getStore()?.userId;
+  if (!userId) throw new Error("Missing authenticated user");
+  return userId;
+}
+
+const userRef = () => firestore.collection("users").doc(currentUserId());
+const profileRef = () => userRef();
 const metaRef = () => firestore.collection("meta").doc("app");
-const todosCol = () => firestore.collection("todos");
-const activitiesCol = () => firestore.collection("activities");
-const activityLogsCol = () => firestore.collection("activityLogs");
-const scoreEventsCol = () => firestore.collection("scoreEvents");
+const todosCol = () => userRef().collection("todos");
+const activitiesCol = () => userRef().collection("activities");
+const activityLogsCol = () => userRef().collection("activityLogs");
+const scoreEventsCol = () => userRef().collection("scoreEvents");
+
+export const todosCollection = todosCol;
+export const activityLogsCollection = activityLogsCol;
+
+const legacyProfileRef = () => firestore.collection("profile").doc("default");
+const legacyTodosCol = () => firestore.collection("todos");
+const legacyActivitiesCol = () => firestore.collection("activities");
+const legacyActivityLogsCol = () => firestore.collection("activityLogs");
+const legacyScoreEventsCol = () => firestore.collection("scoreEvents");
 
 function mapTodoDoc(id, data) {
   return {
@@ -37,8 +60,69 @@ async function getProfileDoc() {
     dailyScoreView: "numbers",
     createdAt,
   };
-  await profileRef().set(seed);
+  await profileRef().set(seed, { merge: true });
   return profileRef().get();
+}
+
+async function copyCollection(fromCol, toCol) {
+  const snap = await fromCol.get();
+  let batch = firestore.batch();
+  let count = 0;
+  for (const doc of snap.docs) {
+    batch.set(toCol.doc(doc.id), doc.data());
+    count += 1;
+    if (count >= 400) {
+      await batch.commit();
+      batch = firestore.batch();
+      count = 0;
+    }
+  }
+  if (count > 0) await batch.commit();
+}
+
+export async function claimLegacyData(userId) {
+  const meta = await metaRef().get();
+  if (meta.exists && meta.data().legacyClaimedBy) return false;
+
+  const claimed = await firestore.runTransaction(async (t) => {
+    const metaSnap = await t.get(metaRef());
+    if (metaSnap.exists && metaSnap.data().legacyClaimedBy) return false;
+    t.set(
+      metaRef(),
+      { initialized: true, legacyClaimedBy: userId, claimedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    return true;
+  });
+  if (!claimed) return false;
+
+  const userDoc = firestore.collection("users").doc(userId);
+  const [legacyProfile, existingTodos] = await Promise.all([
+    legacyProfileRef().get(),
+    userDoc.collection("todos").limit(1).get(),
+  ]);
+
+  if (legacyProfile.exists) {
+    const data = legacyProfile.data();
+    await userDoc.set(
+      {
+        name: data.name || "Player",
+        totalScore: data.totalScore || 0,
+        defaultRange: data.defaultRange || "month",
+        dailyScoreView: data.dailyScoreView || "numbers",
+      },
+      { merge: true }
+    );
+  }
+
+  if (existingTodos.empty) {
+    await copyCollection(legacyTodosCol(), userDoc.collection("todos"));
+    await copyCollection(legacyActivitiesCol(), userDoc.collection("activities"));
+    await copyCollection(legacyActivityLogsCol(), userDoc.collection("activityLogs"));
+    await copyCollection(legacyScoreEventsCol(), userDoc.collection("scoreEvents"));
+  }
+
+  return true;
 }
 
 async function seedIfEmpty() {
@@ -151,8 +235,10 @@ let readyPromise = null;
 export function ensureDbReady() {
   if (!readyPromise) {
     readyPromise = (async () => {
-      await getProfileDoc();
-      await seedIfEmpty();
+      const meta = await metaRef().get();
+      if (!meta.exists) {
+        await metaRef().set({ initialized: true });
+      }
     })();
   }
   return readyPromise;
@@ -242,8 +328,8 @@ export async function getProfileFields() {
   const snap = await getProfileDoc();
   const data = snap.data();
   return {
-    name: data.name,
-    totalScore: data.totalScore,
+    name: data.name || "Player",
+    totalScore: data.totalScore || 0,
     defaultRange: data.defaultRange,
     dailyScoreView: data.dailyScoreView,
   };
@@ -460,12 +546,32 @@ export async function resetAllData() {
   await deleteCollection(scoreEventsCol());
   await deleteCollection(todosCol());
   await deleteCollection(activitiesCol());
-  await profileRef().set({
+  await profileRef().set(
+    {
+      name: "Player",
+      totalScore: 0,
+      defaultRange: "month",
+      dailyScoreView: "numbers",
+    },
+    { merge: true }
+  );
+}
+
+export async function resetEveryUserData() {
+  await deleteCollection(legacyActivityLogsCol());
+  await deleteCollection(legacyScoreEventsCol());
+  await deleteCollection(legacyTodosCol());
+  await deleteCollection(legacyActivitiesCol());
+  await legacyProfileRef().set({
     name: "Player",
     totalScore: 0,
     defaultRange: "month",
     dailyScoreView: "numbers",
     createdAt: new Date().toISOString(),
   });
-  await metaRef().set({ initialized: true });
+
+  const users = await firestore.collection("users").get();
+  for (const user of users.docs) {
+    await runWithUser(user.id, () => resetAllData());
+  }
 }

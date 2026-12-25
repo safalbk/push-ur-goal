@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, todayKey } from "./api";
+import { api, restoreSession, todayKey } from "./api";
 import ActivityGrid from "./components/ActivityGrid";
 import Heatmap from "./components/Heatmap";
 import DailyScores from "./components/DailyScores";
@@ -8,6 +8,7 @@ import TaskDialog from "./components/TaskDialog";
 import StreakActivity from "./components/StreakActivity";
 import Celebration from "./components/Celebration";
 import ApiBusy from "./components/ApiBusy";
+import AuthScreen from "./components/AuthScreen";
 import { unlockCelebrationSound } from "./celebration";
 import "./index.css";
 
@@ -67,6 +68,8 @@ function visibleTodos(todos, hideCompleted) {
 export default function App() {
   const [page, setPage] = useState("dashboard");
   const [range, setRange] = useState("month");
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [todos, setTodos] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -156,18 +159,53 @@ export default function App() {
     }
   }
 
+  async function loadApp() {
+    const nextProfile = await api.profile();
+    const defaultRange = PERIODS.some(([id]) => id === nextProfile.defaultRange)
+      ? nextProfile.defaultRange
+      : "month";
+    setRange(defaultRange);
+    await refresh(defaultRange);
+  }
+
   useEffect(() => {
-    api
-      .profile()
-      .then((nextProfile) => {
-        const defaultRange = PERIODS.some(([id]) => id === nextProfile.defaultRange)
-          ? nextProfile.defaultRange
-          : "month";
-        setRange(defaultRange);
-        return refresh(defaultRange);
+    restoreSession()
+      .then(async (nextUser) => {
+        setUser(nextUser);
+        if (nextUser) await loadApp();
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(err.message))
+      .finally(() => setAuthReady(true));
   }, []);
+
+  async function handleAuthenticated({ mode, name, email, password }) {
+    const nextUser =
+      mode === "register"
+        ? await api.register({ name, email, password })
+        : await api.login({ email, password });
+    setUser(nextUser);
+    setError("");
+    await loadApp();
+  }
+
+  async function handleLogout() {
+    setBusyAction("logout");
+    try {
+      await api.logout();
+      setUser(null);
+      setProfile(null);
+      setTodos([]);
+      setActivities([]);
+      setAnalytics(null);
+      setStreaks(null);
+      setPage("dashboard");
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyAction("");
+    }
+  }
 
   async function saveDefaultPeriod(nextRange) {
     if (busyAction) return;
@@ -311,6 +349,18 @@ export default function App() {
       marked: row.days.find((day) => day.date === todayKey())?.marked || false,
     }));
   }, [analytics]);
+
+  if (!authReady) {
+    return (
+      <div className="main">
+        <p>Checking your session...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthScreen onAuthenticated={handleAuthenticated} />;
+  }
 
   if (!profile || !analytics) {
     return (
@@ -720,6 +770,22 @@ export default function App() {
 
         {page === "settings" ? (
           <>
+          <section className="panel">
+            <h2>Account</h2>
+            <p className="muted">{user.email}</p>
+            <div className="form-row">
+              <button
+                type="button"
+                className="ghost"
+                disabled={busyAction === "logout"}
+                onClick={handleLogout}
+              >
+                {busyAction === "logout" ? <span className="spinner" aria-hidden="true" /> : null}
+                Log out
+              </button>
+            </div>
+          </section>
+
           <section className="panel">
             <h2>Dashboard default period</h2>
             <p className="muted">
