@@ -21,6 +21,7 @@ import {
   listActivityLogsBetween,
   listActivityLogsUpTo,
   listAllTodos,
+  listCompletedTodos,
   listCompletedTodosBetween,
   maxSortOrderForParent,
   revokeAllForSource,
@@ -326,6 +327,20 @@ app.get("/api/todos", async (_req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to load tasks" });
+  }
+});
+
+app.get("/api/todos/completed", async (req, res) => {
+  try {
+    const from = isDateKey(req.query.from) ? req.query.from : null;
+    const to = isDateKey(req.query.to) ? req.query.to : null;
+    if (from && to && from > to) {
+      return res.status(400).json({ error: "From date must be on or before to date" });
+    }
+    res.json(await listCompletedTodos({ from, to }));
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to load completed todos" });
   }
 });
 

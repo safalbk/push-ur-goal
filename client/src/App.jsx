@@ -48,6 +48,19 @@ const PAGES = [
   { id: "settings", label: "Settings", short: "Settings" },
 ];
 
+function formatTodoDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 const PERIODS = [
   ["day", "Today"],
   ["week", "1 week"],
@@ -95,6 +108,12 @@ export default function App() {
   const [databaseStats, setDatabaseStats] = useState(null);
   const [databaseAction, setDatabaseAction] = useState(null);
   const [databaseConfirm, setDatabaseConfirm] = useState("");
+  const [completedTodos, setCompletedTodos] = useState([]);
+  const [completedFrom, setCompletedFrom] = useState("");
+  const [completedTo, setCompletedTo] = useState("");
+  const [completedLoading, setCompletedLoading] = useState(false);
+  const [completedReload, setCompletedReload] = useState(0);
+  const [pendingUncompleteId, setPendingUncompleteId] = useState(null);
   const pendingAttendanceRef = useRef(new Set());
   const celebrationRef = useRef(null);
   const levelCardRef = useRef(null);
@@ -125,6 +144,26 @@ export default function App() {
     setAnalytics(nextAnalytics);
     setStreaks(nextStreaks);
   }
+
+  useEffect(() => {
+    if (page !== "completed") return undefined;
+    let cancelled = false;
+    setCompletedLoading(true);
+    api
+      .completedTodos({ from: completedFrom, to: completedTo })
+      .then((rows) => {
+        if (!cancelled) setCompletedTodos(rows);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setCompletedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, completedFrom, completedTo, completedReload]);
 
   useEffect(() => {
     if (page !== "settings") return undefined;
@@ -266,6 +305,20 @@ export default function App() {
       await refresh();
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function markTodoIncomplete(todo) {
+    setPendingUncompleteId(todo.id);
+    try {
+      setError("");
+      await api.updateTodo(todo.id, { completed: false });
+      await refresh();
+      setCompletedReload((value) => value + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPendingUncompleteId(null);
     }
   }
 
@@ -468,13 +521,17 @@ export default function App() {
             <button
               key={item.id}
               className={
-                page === item.id || (item.id === "activities" && page === "manage-activities")
+                page === item.id ||
+                (item.id === "activities" && page === "manage-activities") ||
+                (item.id === "todos" && page === "completed")
                   ? "active"
                   : ""
               }
               aria-label={item.label}
               aria-current={
-                page === item.id || (item.id === "activities" && page === "manage-activities")
+                page === item.id ||
+                (item.id === "activities" && page === "manage-activities") ||
+                (item.id === "todos" && page === "completed")
                   ? "page"
                   : undefined
               }
@@ -497,6 +554,7 @@ export default function App() {
             {page !== "dashboard" ? (
               <h1>
                 {page === "todos" && "Todo"}
+                {page === "completed" && "Completed todos"}
                 {page === "activities" && "Daily activities"}
                 {page === "manage-activities" && "Manage activities"}
                 {page === "streaks" && "Streak activity"}
@@ -620,6 +678,9 @@ export default function App() {
                 >
                   {hideCompleted ? "Show completed" : "Hide completed"}
                 </button>
+                <button className="ghost" type="button" onClick={() => setPage("completed")}>
+                  Completed todos
+                </button>
                 <button className="primary" type="button" onClick={() => setCreateOpen(true)}>
                   Create todo
                 </button>
@@ -685,6 +746,78 @@ export default function App() {
                 }
               />
             ) : null}
+          </section>
+        ) : null}
+
+        {page === "completed" ? (
+          <section className="panel">
+            <div className="panel-toolbar">
+              <h2>Completed todos</h2>
+              <button className="ghost" type="button" onClick={() => setPage("todos")}>
+                Back to todo
+              </button>
+            </div>
+            <p className="muted">Filter completed todos by the date they were finished.</p>
+            <div className="completed-filters">
+              <label>
+                <span>From</span>
+                <input
+                  type="date"
+                  value={completedFrom}
+                  onChange={(event) => setCompletedFrom(event.target.value)}
+                />
+              </label>
+              <label>
+                <span>To</span>
+                <input
+                  type="date"
+                  value={completedTo}
+                  onChange={(event) => setCompletedTo(event.target.value)}
+                />
+              </label>
+              <button
+                className="ghost"
+                type="button"
+                onClick={() => {
+                  setCompletedFrom("");
+                  setCompletedTo("");
+                }}
+              >
+                All dates
+              </button>
+            </div>
+            {completedLoading ? (
+              <p className="muted">Loading completed todos...</p>
+            ) : completedTodos.length ? (
+              <div className="completed-list">
+                <div className="completed-row completed-head">
+                  <span>Task</span>
+                  <span>Created</span>
+                  <span>Completed</span>
+                  <span>Update</span>
+                </div>
+                {completedTodos.map((todo) => (
+                  <div key={todo.id} className="completed-row">
+                    <strong>{todo.title}</strong>
+                    <span data-label="Created">{formatTodoDate(todo.createdAt)}</span>
+                    <span data-label="Completed">{formatTodoDate(todo.completedAt)}</span>
+                    <button
+                      className="ghost"
+                      type="button"
+                      disabled={pendingUncompleteId === todo.id}
+                      onClick={() => markTodoIncomplete(todo)}
+                    >
+                      {pendingUncompleteId === todo.id ? (
+                        <span className="spinner" aria-hidden="true" />
+                      ) : null}
+                      Mark not completed
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">No completed todos in this date range.</p>
+            )}
           </section>
         ) : null}
 

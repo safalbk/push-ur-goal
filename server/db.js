@@ -490,22 +490,38 @@ export async function listActivityLogsBetween(start, end) {
   }));
 }
 
-export async function listCompletedTodosBetween(start, end) {
+function completedDay(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+  return toDateKey(date);
+}
+
+export async function listCompletedTodos({ from, to } = {}) {
   const snap = await todosCol().where("completed", "==", true).get();
   return snap.docs
     .map((doc) => {
       const data = doc.data();
-      const day = data.completedAt ? String(data.completedAt).slice(0, 10) : null;
       return {
         id: doc.id,
         title: data.title,
         points: data.points ?? null,
+        createdAt: data.createdAt ?? null,
         completedAt: data.completedAt ?? null,
-        day,
+        day: completedDay(data.completedAt),
       };
     })
-    .filter((row) => row.day && row.day >= start && row.day <= end)
+    .filter((row) => {
+      if (!row.day) return false;
+      if (from && row.day < from) return false;
+      if (to && row.day > to) return false;
+      return true;
+    })
     .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)));
+}
+
+export async function listCompletedTodosBetween(start, end) {
+  return listCompletedTodos({ from: start, to: end });
 }
 
 async function deleteCollection(col) {

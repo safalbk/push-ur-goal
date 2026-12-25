@@ -88,6 +88,7 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
                 type="button"
                 className="danger"
                 disabled={Boolean(busy)}
+                aria-busy={busy === "delete"}
                 onClick={() =>
                   runBusy("delete", async () => {
                     await onDelete(todo.id);
@@ -95,7 +96,8 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
                   })
                 }
               >
-                {busy === "delete" ? <span className="spinner" aria-hidden="true" /> : "Confirm delete"}
+                {busy === "delete" ? <span className="spinner" aria-hidden="true" /> : null}
+                Confirm delete
               </button>
               <button
                 type="button"

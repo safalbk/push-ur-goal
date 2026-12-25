@@ -1303,6 +1303,10 @@ button.attendance-chip.busy {
 }
 
 .todo-delete-confirm-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   flex: 1;
 }
 
@@ -1315,6 +1319,76 @@ button.attendance-chip.busy {
 
 .activity-delete-confirm span {
   color: var(--muted);
+}
+
+.completed-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+
+.completed-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.completed-filters input {
+  background: #0d141a;
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+  min-width: 168px;
+  color-scheme: dark;
+}
+
+.completed-filters input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 1;
+  width: 18px;
+  height: 18px;
+}
+
+.completed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.completed-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.completed-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.completed-row strong {
+  overflow-wrap: anywhere;
+}
+
+.completed-head {
+  background: transparent;
+  border-color: transparent;
+  padding-bottom: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 
 .activity-manage-list {
@@ -1947,6 +2021,27 @@ button.attendance-chip.busy {
 
   .todo-row .title {
     flex: 1 1 120px;
+  }
+
+  .completed-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .completed-row button {
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .completed-head {
+    display: none;
+  }
+
+  .completed-row span[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
   }
 
   .todo-actions {

@@ -159,6 +159,13 @@ export const api = {
   updateProfile: (name) =>
     request("/api/profile", { method: "PATCH", body: JSON.stringify({ name }) }),
   todos: () => request("/api/todos"),
+  completedTodos: ({ from, to } = {}) => {
+    const params = new URLSearchParams();
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+    const query = params.toString();
+    return request(`/api/todos/completed${query ? `?${query}` : ""}`);
+  },
   createTodo: (payload) =>
     request("/api/todos", { method: "POST", body: JSON.stringify(payload) }),
   updateTodo: (id, payload) =>
