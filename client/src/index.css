@@ -1162,6 +1162,75 @@ button.attendance-chip.busy {
   color: var(--muted);
 }
 
+.activity-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.activity-manage-row,
+.activity-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.activity-editor {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.activity-manage-row .activity-editor {
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.activity-manage-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.activity-manage-info strong {
+  overflow-wrap: anywhere;
+}
+
+.activity-row-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.activity-editor input,
+.activity-manage-row input {
+  background: #0d141a;
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.activity-editor input[type="number"],
+.activity-manage-row input[type="number"] {
+  width: 90px;
+}
+
+.activity-editor input:not([type="number"]),
+.activity-manage-row input:not([type="number"]) {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
 .subtask-form {
   display: flex;
   gap: 8px;
@@ -1692,6 +1761,22 @@ button.attendance-chip.busy {
   .form-row input:not([type="number"]) {
     flex: 1 1 180px;
     min-width: 0;
+  }
+
+  .activity-manage-row,
+  .activity-editor {
+    align-items: stretch;
+  }
+
+  .activity-row-actions,
+  .activity-delete-confirm {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .activity-row-actions button,
+  .activity-delete-confirm button {
+    flex: 1;
   }
 
   .todo-row {

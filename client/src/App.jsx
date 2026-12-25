@@ -81,6 +81,12 @@ export default function App() {
   const [hideCompleted, setHideCompleted] = useState(() => localStorage.getItem(HIDE_COMPLETED_KEY) === "1");
   const [activityName, setActivityName] = useState("");
   const [activityPoints, setActivityPoints] = useState("");
+  const [createActivityOpen, setCreateActivityOpen] = useState(false);
+  const [confirmCreateActivity, setConfirmCreateActivity] = useState(false);
+  const [editingActivityId, setEditingActivityId] = useState(null);
+  const [editActivityName, setEditActivityName] = useState("");
+  const [editActivityPoints, setEditActivityPoints] = useState("");
+  const [confirmEditActivityId, setConfirmEditActivityId] = useState(null);
   const [confirmDeleteActivityId, setConfirmDeleteActivityId] = useState(null);
   const [scoreView, setScoreView] = useState(null);
   const [cardPulse, setCardPulse] = useState(0);
@@ -673,86 +679,280 @@ export default function App() {
           <section className="panel">
             <div className="panel-toolbar">
               <h2>Manage activities</h2>
-              <button className="ghost" type="button" onClick={() => setPage("activities")}>
-                Back to activities
-              </button>
+              <div className="todo-toolbar-actions">
+                <button
+                  className="primary"
+                  type="button"
+                  onClick={() => {
+                    setCreateActivityOpen(true);
+                    setConfirmCreateActivity(false);
+                    setConfirmDeleteActivityId(null);
+                    setEditingActivityId(null);
+                    setConfirmEditActivityId(null);
+                  }}
+                >
+                  Create activity
+                </button>
+                <button className="ghost" type="button" onClick={() => setPage("activities")}>
+                  Back to activities
+                </button>
+              </div>
             </div>
-            <p className="muted">Add or remove activities, and click a day to mark or clear attendance.</p>
-            <form
-              className="form-row"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!activityName.trim()) return;
-                setBusyAction("create-activity");
-                run(async () => {
-                  await api.createActivity({
-                    name: activityName.trim(),
-                    points: activityPoints === "" ? null : Number(activityPoints),
-                  });
-                  setActivityName("");
-                  setActivityPoints("");
-                }).finally(() => setBusyAction(""));
-              }}
-            >
-              <input
-                placeholder="Activity name, e.g. LeetCode"
-                value={activityName}
-                onChange={(event) => setActivityName(event.target.value)}
-              />
-              <input
-                type="number"
-                min="0"
-                placeholder="Points"
-                value={activityPoints}
-                onChange={(event) => setActivityPoints(event.target.value)}
-              />
-              <button className="primary" type="submit" disabled={busyAction === "create-activity"}>
-                {busyAction === "create-activity" ? <span className="spinner" aria-hidden="true" /> : "Add activity"}
-              </button>
-            </form>
-            <div className="form-row">
-              {activities.map((activity) =>
-                confirmDeleteActivityId === activity.id ? (
-                  <div key={activity.id} className="activity-delete-confirm">
-                    <span>Delete {activity.name}?</span>
+            <p className="muted">Edit or delete an activity, and click a day to mark or clear attendance.</p>
+            {createActivityOpen ? (
+              <form
+                className="activity-editor"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!activityName.trim()) return;
+                  setConfirmCreateActivity(true);
+                }}
+              >
+                <input
+                  placeholder="Activity name, e.g. LeetCode"
+                  value={activityName}
+                  onChange={(event) => {
+                    setActivityName(event.target.value);
+                    setConfirmCreateActivity(false);
+                  }}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Points"
+                  value={activityPoints}
+                  onChange={(event) => {
+                    setActivityPoints(event.target.value);
+                    setConfirmCreateActivity(false);
+                  }}
+                />
+                {confirmCreateActivity ? (
+                  <div className="activity-delete-confirm">
+                    <span>
+                      Create {activityName.trim()}
+                      {activityPoints === "" ? "" : ` · ${activityPoints}p`}?
+                    </span>
                     <button
+                      className="primary"
                       type="button"
-                      className="danger"
-                      disabled={busyAction === `delete-activity:${activity.id}`}
+                      disabled={busyAction === "create-activity"}
                       onClick={() => {
-                        setBusyAction(`delete-activity:${activity.id}`);
+                        setBusyAction("create-activity");
                         run(async () => {
-                          await api.deleteActivity(activity.id);
-                          setConfirmDeleteActivityId(null);
+                          await api.createActivity({
+                            name: activityName.trim(),
+                            points: activityPoints === "" ? null : Number(activityPoints),
+                          });
+                          setActivityName("");
+                          setActivityPoints("");
+                          setConfirmCreateActivity(false);
+                          setCreateActivityOpen(false);
                         }).finally(() => setBusyAction(""));
                       }}
                     >
-                      {busyAction === `delete-activity:${activity.id}` ? (
+                      {busyAction === "create-activity" ? (
                         <span className="spinner" aria-hidden="true" />
                       ) : (
-                        "Confirm delete"
+                        "Confirm create"
                       )}
                     </button>
                     <button
-                      type="button"
                       className="ghost"
-                      disabled={busyAction === `delete-activity:${activity.id}`}
-                      onClick={() => setConfirmDeleteActivityId(null)}
+                      type="button"
+                      disabled={busyAction === "create-activity"}
+                      onClick={() => setConfirmCreateActivity(false)}
                     >
                       Cancel
                     </button>
                   </div>
                 ) : (
-                  <button
-                    key={activity.id}
-                    type="button"
-                    className="danger"
-                    disabled={Boolean(busyAction)}
-                    onClick={() => setConfirmDeleteActivityId(activity.id)}
-                  >
-                    Delete {activity.name}
-                  </button>
-                )
+                  <div className="activity-row-actions">
+                    <button className="primary" type="submit">
+                      Add activity
+                    </button>
+                    <button
+                      className="ghost"
+                      type="button"
+                      onClick={() => {
+                        setCreateActivityOpen(false);
+                        setConfirmCreateActivity(false);
+                        setActivityName("");
+                        setActivityPoints("");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </form>
+            ) : null}
+            <div className="activity-manage-list">
+              {activities.length ? (
+                activities.map((activity) => {
+                  const editing = editingActivityId === activity.id;
+                  const confirmingEdit = confirmEditActivityId === activity.id;
+                  const confirmingDelete = confirmDeleteActivityId === activity.id;
+                  return (
+                    <div key={activity.id} className="activity-manage-row">
+                      {editing ? (
+                        <form
+                          className="activity-editor"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            if (!editActivityName.trim()) return;
+                            setConfirmEditActivityId(activity.id);
+                          }}
+                        >
+                          <input
+                            value={editActivityName}
+                            onChange={(event) => {
+                              setEditActivityName(event.target.value);
+                              setConfirmEditActivityId(null);
+                            }}
+                            aria-label={`Edit name for ${activity.name}`}
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="Points"
+                            value={editActivityPoints}
+                            onChange={(event) => {
+                              setEditActivityPoints(event.target.value);
+                              setConfirmEditActivityId(null);
+                            }}
+                            aria-label={`Edit points for ${activity.name}`}
+                          />
+                          {confirmingEdit ? (
+                            <div className="activity-delete-confirm">
+                              <span>
+                                Save {editActivityName.trim()}
+                                {editActivityPoints === "" ? "" : ` · ${editActivityPoints}p`}?
+                              </span>
+                              <button
+                                className="primary"
+                                type="button"
+                                disabled={busyAction === `edit-activity:${activity.id}`}
+                                onClick={() => {
+                                  setBusyAction(`edit-activity:${activity.id}`);
+                                  run(async () => {
+                                    await api.updateActivity(activity.id, {
+                                      name: editActivityName.trim(),
+                                      points: editActivityPoints === "" ? null : Number(editActivityPoints),
+                                    });
+                                    setEditingActivityId(null);
+                                    setConfirmEditActivityId(null);
+                                  }).finally(() => setBusyAction(""));
+                                }}
+                              >
+                                {busyAction === `edit-activity:${activity.id}` ? (
+                                  <span className="spinner" aria-hidden="true" />
+                                ) : (
+                                  "Confirm save"
+                                )}
+                              </button>
+                              <button
+                                className="ghost"
+                                type="button"
+                                disabled={busyAction === `edit-activity:${activity.id}`}
+                                onClick={() => setConfirmEditActivityId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="activity-row-actions">
+                              <button className="primary" type="submit">
+                                Save
+                              </button>
+                              <button
+                                className="ghost"
+                                type="button"
+                                onClick={() => {
+                                  setEditingActivityId(null);
+                                  setConfirmEditActivityId(null);
+                                }}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          )}
+                        </form>
+                      ) : (
+                        <>
+                          <div className="activity-manage-info">
+                            <strong>{activity.name}</strong>
+                            <span className="muted">
+                              {activity.points == null ? "No points" : `${activity.points}p`}
+                            </span>
+                          </div>
+                          {confirmingDelete ? (
+                            <div className="activity-delete-confirm">
+                              <span>Delete {activity.name}?</span>
+                              <button
+                                type="button"
+                                className="danger"
+                                disabled={busyAction === `delete-activity:${activity.id}`}
+                                onClick={() => {
+                                  setBusyAction(`delete-activity:${activity.id}`);
+                                  run(async () => {
+                                    await api.deleteActivity(activity.id);
+                                    setConfirmDeleteActivityId(null);
+                                  }).finally(() => setBusyAction(""));
+                                }}
+                              >
+                                {busyAction === `delete-activity:${activity.id}` ? (
+                                  <span className="spinner" aria-hidden="true" />
+                                ) : (
+                                  "Confirm delete"
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                className="ghost"
+                                disabled={busyAction === `delete-activity:${activity.id}`}
+                                onClick={() => setConfirmDeleteActivityId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="activity-row-actions">
+                              <button
+                                type="button"
+                                className="ghost"
+                                disabled={Boolean(busyAction)}
+                                onClick={() => {
+                                  setEditingActivityId(activity.id);
+                                  setEditActivityName(activity.name);
+                                  setEditActivityPoints(activity.points == null ? "" : String(activity.points));
+                                  setConfirmEditActivityId(null);
+                                  setConfirmDeleteActivityId(null);
+                                  setCreateActivityOpen(false);
+                                }}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="danger"
+                                disabled={Boolean(busyAction)}
+                                onClick={() => {
+                                  setConfirmDeleteActivityId(activity.id);
+                                  setEditingActivityId(null);
+                                  setConfirmEditActivityId(null);
+                                }}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="muted">No activities yet. Create one to start tracking attendance.</p>
               )}
             </div>
             <ActivityGrid
