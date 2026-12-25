@@ -907,21 +907,130 @@ button {
   cursor: default;
 }
 
-.attendance-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 10px;
-  border: 1px solid #8fd9a2;
-  padding: 8px 12px;
-  background: var(--bg-elev);
-  color: var(--text);
-  cursor: default;
+.today-attendance-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
-.attendance-chip.busy,
+.today-attendance-head h2 {
+  margin-bottom: 6px;
+}
+
+.today-attendance-progress {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #1f6b34;
+  background: #12351c;
+  color: #d9ffe3;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.today-attendance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.attendance-tile {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #10161c;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.attendance-tile:hover {
+  transform: translateY(-1px);
+  border-color: #3d8d52;
+  background: #142018;
+}
+
+.attendance-tile:active {
+  transform: translateY(0);
+}
+
+.attendance-tile:focus-visible {
+  outline: 2px solid #39d353;
+  outline-offset: 2px;
+}
+
+.attendance-tile-check {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #3d4b57;
+  color: #06210d;
+  font-weight: 800;
+  background: transparent;
+}
+
+.attendance-tile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.attendance-tile-copy strong {
+  overflow-wrap: anywhere;
+}
+
+.attendance-tile-copy span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.attendance-tile-points {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  color: #9ee7ad;
+  background: #12351c;
+  border: 1px solid #1f6b34;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.attendance-tile.done {
+  border-color: #2c6b3c;
+  background:
+    radial-gradient(circle at top right, rgba(57, 211, 83, 0.16), transparent 46%),
+    #122017;
+  box-shadow: 0 0 0 1px rgba(57, 211, 83, 0.08);
+}
+
+.attendance-tile.done .attendance-tile-check {
+  border-color: #39d353;
+  background: #39d353;
+}
+
+.attendance-tile.done .attendance-tile-copy span {
+  color: #b6f5c4;
+}
+
+.attendance-tile.busy,
 .mark.busy {
   cursor: progress;
+}
+
+.attendance-tile.busy {
+  opacity: 0.78;
 }
 
 .mark.busy {
@@ -954,48 +1063,17 @@ button {
     border-right-color: currentColor;
     opacity: 0.7;
   }
-}
 
-button.attendance-chip.ghost {
-  background: var(--bg-elev);
-  border-color: #8fd9a2;
-  color: var(--text);
-}
-
-button.attendance-chip.ghost:hover {
-  background: #16241c;
-  border-color: #b6f5c4;
-  color: var(--text);
-}
-
-button.attendance-chip.primary,
-.attendance-chip.primary {
-  background: #26a641;
-  border-color: #39d353;
-  color: #06210d;
-}
-
-button.attendance-chip.primary:hover {
-  background: #39d353;
-  border-color: #6ee785;
-  color: #04180a;
-}
-
-button.attendance-chip {
-  cursor: pointer;
-}
-
-button.attendance-chip:focus-visible {
-  outline: 2px solid #39d353;
-  outline-offset: 2px;
-}
-
-button.attendance-chip.busy {
-  opacity: 0.78;
+  .attendance-tile,
+  .attendance-tile:hover,
+  .attendance-tile:active {
+    transition: none;
+    transform: none;
+  }
 }
 
 .panel .today-attendance-hint {
-  margin: -8px 0 14px;
+  margin: 0;
 }
 
 .link-button {
@@ -1850,6 +1928,14 @@ button.attendance-chip.busy {
 
   .streak-ember {
     height: 10px;
+  }
+
+  .today-attendance-head {
+    flex-direction: column;
+  }
+
+  .today-attendance-grid {
+    grid-template-columns: 1fr;
   }
 }
 

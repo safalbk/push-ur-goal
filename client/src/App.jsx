@@ -651,50 +651,64 @@ export default function App() {
         {page === "dashboard" ? (
           <>
             <section className="panel">
-              <h2>Today attendance</h2>
-              <p className="muted edit-hint today-attendance-hint">
-                Click an activity to mark or clear today's attendance.
-              </p>
-              <div className="form-row">
-                {todayMarks.length ? (
-                  todayMarks.map((activity) => (
-                    <button
-                      key={activity.id}
-                      type="button"
-                      className={`attendance-chip ${activity.marked ? "primary" : "ghost"} ${
-                        isAttendancePending(activity.id, todayKey()) ? "busy" : ""
-                      }`}
-                      aria-pressed={activity.marked}
-                      aria-busy={isAttendancePending(activity.id, todayKey())}
-                      disabled={isAttendancePending(activity.id, todayKey())}
-                      aria-label={`${activity.name}: ${
-                        isAttendancePending(activity.id, todayKey())
-                          ? "updating attendance"
-                          : activity.marked
-                            ? "attended today"
-                            : "not attended today"
-                      }`}
-                      title={activity.marked ? "Click to clear today's attendance" : "Click to mark today's attendance"}
-                      onClick={(event) => toggleAttendance(activity.id, todayKey(), event, activity.marked)}
-                    >
-                      {isAttendancePending(activity.id, todayKey()) ? (
-                        <span className="spinner" aria-hidden="true" />
-                      ) : activity.marked ? (
-                        "✓ "
-                      ) : null}
-                      {activity.name}
-                    </button>
-                  ))
-                ) : (
-                  <p className="muted">
-                    Add an activity from{" "}
-                    <button type="button" className="link-button" onClick={() => setPage("manage-activities")}>
-                      Manage activity
-                    </button>{" "}
-                    to mark today's attendance.
+              <div className="today-attendance-head">
+                <div>
+                  <h2>Today attendance</h2>
+                  <p className="muted edit-hint today-attendance-hint">
+                    Tap an activity to mark it done, or tap again to clear it.
                   </p>
-                )}
+                </div>
+                {todayMarks.length ? (
+                  <p className="today-attendance-progress">
+                    {todayMarks.filter((activity) => activity.marked).length}/{todayMarks.length} done
+                  </p>
+                ) : null}
               </div>
+              {todayMarks.length ? (
+                <div className="today-attendance-grid">
+                  {todayMarks.map((activity) => {
+                    const pending = isAttendancePending(activity.id, todayKey());
+                    return (
+                      <button
+                        key={activity.id}
+                        type="button"
+                        className={`attendance-tile ${activity.marked ? "done" : ""} ${pending ? "busy" : ""}`}
+                        aria-pressed={activity.marked}
+                        aria-busy={pending}
+                        disabled={pending}
+                        aria-label={`${activity.name}: ${
+                          pending
+                            ? "updating attendance"
+                            : activity.marked
+                              ? "attended today"
+                              : "not attended today"
+                        }`}
+                        title={activity.marked ? "Tap to clear today's attendance" : "Tap to mark today's attendance"}
+                        onClick={(event) => toggleAttendance(activity.id, todayKey(), event, activity.marked)}
+                      >
+                        <span className="attendance-tile-check" aria-hidden="true">
+                          {pending ? <span className="spinner" /> : activity.marked ? "✓" : ""}
+                        </span>
+                        <span className="attendance-tile-copy">
+                          <strong>{activity.name}</strong>
+                          <span>{pending ? "Updating..." : activity.marked ? "Attended today" : "Tap to mark"}</span>
+                        </span>
+                        {activity.points ? (
+                          <span className="attendance-tile-points">+{activity.points}</span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="muted">
+                  Add an activity from{" "}
+                  <button type="button" className="link-button" onClick={() => setPage("manage-activities")}>
+                    Manage activity
+                  </button>{" "}
+                  to mark today's attendance.
+                </p>
+              )}
             </section>
 
             <section className="panel">
