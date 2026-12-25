@@ -1,8 +1,9 @@
 import HorizontalScroll from "./HorizontalScroll";
 
 function shortDay(date) {
-  const value = new Date(`${date}T00:00:00`);
-  return value.toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
+  const [, month, day] = String(date).slice(0, 10).split("-");
+  if (!month || !day) return date;
+  return `${day}/${month}`;
 }
 
 export default function ActivityGrid({ grid, dates, onToggle, readOnly = false, pending = {} }) {
