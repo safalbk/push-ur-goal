@@ -191,6 +191,49 @@ button {
   font-family: "IBM Plex Mono", monospace;
 }
 
+.streak-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.streak-fire {
+  width: 16px;
+  height: 16px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.streak-fire svg {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.streak-fire-outer {
+  fill: #ff8a1f;
+  transform-origin: 50% 90%;
+  animation: streak-fire-flicker 0.7s ease-in-out infinite;
+}
+
+.streak-fire-inner {
+  fill: #ffe08a;
+  transform-origin: 50% 90%;
+  animation: streak-fire-flicker 0.55s ease-in-out infinite reverse;
+}
+
+@keyframes streak-fire-flicker {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08, 0.92) translateY(-0.6px);
+    opacity: 0.88;
+  }
+}
+
 .xp-label {
   margin-top: 14px;
   color: #b6f5c4;
@@ -288,7 +331,9 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .score-flight,
   .profile-card.score-arrived.pulse-0,
-  .profile-card.score-arrived.pulse-1 {
+  .profile-card.score-arrived.pulse-1,
+  .streak-fire-outer,
+  .streak-fire-inner {
     animation: none;
   }
 
