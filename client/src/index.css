@@ -558,7 +558,12 @@ button {
 
 .timeline button,
 .default-period button,
-.modal-actions .primary {
+.modal-actions .primary,
+.subtask-form .primary,
+.activity-delete-confirm button,
+.form-row .danger,
+.form-row .ghost,
+.form-row .primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;

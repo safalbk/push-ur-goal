@@ -915,9 +915,8 @@ export default function App() {
                     >
                       {busyAction === "create-activity" ? (
                         <span className="spinner" aria-hidden="true" />
-                      ) : (
-                        "Confirm create"
-                      )}
+                      ) : null}
+                      Confirm create
                     </button>
                     <button
                       className="ghost"
@@ -1009,9 +1008,8 @@ export default function App() {
                               >
                                 {busyAction === `edit-activity:${activity.id}` ? (
                                   <span className="spinner" aria-hidden="true" />
-                                ) : (
-                                  "Confirm save"
-                                )}
+                                ) : null}
+                                Confirm save
                               </button>
                               <button
                                 className="ghost"
@@ -1065,9 +1063,8 @@ export default function App() {
                               >
                                 {busyAction === `delete-activity:${activity.id}` ? (
                                   <span className="spinner" aria-hidden="true" />
-                                ) : (
-                                  "Confirm delete"
-                                )}
+                                ) : null}
+                                Confirm delete
                               </button>
                               <button
                                 type="button"
@@ -1232,7 +1229,8 @@ export default function App() {
                     disabled={busyAction === "database"}
                     onClick={runDatabaseAction}
                   >
-                    {busyAction === "database" ? <span className="spinner" aria-hidden="true" /> : "Confirm"}
+                    {busyAction === "database" ? <span className="spinner" aria-hidden="true" /> : null}
+                    Confirm
                   </button>
                   <button
                     type="button"

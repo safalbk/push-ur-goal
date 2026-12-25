@@ -128,8 +128,9 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
               onChange={(event) => setPoints(event.target.value)}
               disabled={busy === "add"}
             />
-            <button className="primary" type="submit" disabled={busy === "add"}>
-              {busy === "add" ? <span className="spinner" aria-hidden="true" /> : "Add"}
+            <button className="primary" type="submit" disabled={busy === "add"} aria-busy={busy === "add"}>
+              {busy === "add" ? <span className="spinner" aria-hidden="true" /> : null}
+              Add
             </button>
           </form>
         ) : null}
