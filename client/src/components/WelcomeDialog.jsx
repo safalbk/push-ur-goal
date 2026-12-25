@@ -34,12 +34,17 @@ export default function WelcomeDialog({ onClose }) {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="modal-head">
-          <h2 id="welcome-dialog-title">Welcome champ</h2>
+          <h2 id="welcome-dialog-title">
+            Welcome champ
+            <span className="welcome-icons" aria-hidden="true">
+              🎯 🏆
+            </span>
+          </h2>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
             ×
           </button>
         </div>
-        <p id="welcome-dialog-message">welcome champ keep push ur self you are doing great</p>
+        <p id="welcome-dialog-message">keep push ur self, you are doing great !</p>
         <div className="modal-actions">
           <button type="button" className="primary" onClick={onClose}>
             Let's go

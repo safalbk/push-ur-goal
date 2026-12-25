@@ -1274,6 +1274,19 @@ button.attendance-chip.busy {
   justify-content: center;
 }
 
+.welcome-modal h2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.welcome-icons {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
 .welcome-modal .modal-close {
   position: absolute;
   top: 16px;
