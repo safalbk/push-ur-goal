@@ -332,7 +332,58 @@ export async function getProfileFields() {
     totalScore: data.totalScore || 0,
     defaultRange: data.defaultRange,
     dailyScoreView: data.dailyScoreView,
+    lastLoginDate: data.lastLoginDate || null,
+    loginStreak: Number(data.loginStreak) || 0,
+    welcomeDate: data.welcomeDate || null,
   };
+}
+
+export function currentLoginStreak(profile, today) {
+  const lastLoginDate = profile?.lastLoginDate || null;
+  const streak = Number(profile?.loginStreak) || 0;
+  if (!lastLoginDate || streak <= 0) return 0;
+  if (lastLoginDate === today || lastLoginDate === addDays(today, -1)) return streak;
+  return 0;
+}
+
+export async function readLoginStreak(today) {
+  return currentLoginStreak(await getProfileFields(), today);
+}
+
+export async function recordDailyLogin(today) {
+  await getProfileDoc();
+  const yesterday = addDays(today, -1);
+
+  return firestore.runTransaction(async (t) => {
+    const snap = await t.get(profileRef());
+    const data = snap.exists ? snap.data() : {};
+    const lastLoginDate = data.lastLoginDate || null;
+    const currentStreak = Number(data.loginStreak) || 0;
+    const welcomeDate = data.welcomeDate || null;
+
+    if (lastLoginDate === today) {
+      return {
+        streak: currentStreak || 1,
+        welcomePending: welcomeDate !== today,
+      };
+    }
+
+    const streak = lastLoginDate === yesterday ? currentStreak + 1 : 1;
+    t.set(
+      profileRef(),
+      {
+        lastLoginDate: today,
+        loginStreak: streak,
+      },
+      { merge: true }
+    );
+    return { streak, welcomePending: true };
+  });
+}
+
+export async function markWelcomeSeen(today) {
+  await getProfileDoc();
+  await profileRef().set({ welcomeDate: today }, { merge: true });
 }
 
 export async function updateProfileName(name) {

@@ -23,7 +23,10 @@ import {
   listAllTodos,
   listCompletedTodos,
   listCompletedTodosBetween,
+  markWelcomeSeen,
   maxSortOrderForParent,
+  readLoginStreak,
+  recordDailyLogin,
   revokeAllForSource,
   revokeAllForSources,
   revokePoints,
@@ -200,17 +203,6 @@ function buildTodoTree(rows) {
   return roots;
 }
 
-async function computeStreak(today) {
-  const scores = await dailyScoreMap(addDays(today, -400), today);
-  let cursor = scores[today] > 0 ? today : addDays(today, -1);
-  let streak = 0;
-  while (scores[cursor] > 0) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
-  }
-  return streak;
-}
-
 function levelFromScore(total) {
   const level = Math.floor(total / 100) + 1;
   const intoLevel = total % 100;
@@ -228,13 +220,15 @@ app.get("/api/profile", async (req, res) => {
     const { start, end } = monthBounds(today);
     const monthScore = await sumScoreEventsBetween(start, end);
     const todayScore = await sumScoreEventsBetween(today, today);
+    const login = await recordDailyLogin(today);
 
     res.json({
       name: profile.name,
       totalScore: profile.totalScore,
       todayScore,
       monthScore,
-      streak: await computeStreak(today),
+      streak: login.streak,
+      welcomePending: login.welcomePending,
       ...levelFromScore(profile.totalScore),
       defaultRange: ["day", "week", "month"].includes(profile.defaultRange)
         ? profile.defaultRange
@@ -247,6 +241,17 @@ app.get("/api/profile", async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to load profile" });
+  }
+});
+
+app.post("/api/welcome/seen", async (req, res) => {
+  try {
+    const today = clientToday(req);
+    await markWelcomeSeen(today);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to save welcome" });
   }
 });
 
@@ -596,7 +601,7 @@ app.get("/api/streaks", async (req, res) => {
 
     res.json({
       today,
-      overall: await computeStreak(today),
+      overall: await readLoginStreak(today),
       recentDates,
       activities: rows,
     });

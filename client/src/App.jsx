@@ -9,6 +9,7 @@ import StreakActivity from "./components/StreakActivity";
 import Celebration from "./components/Celebration";
 import ApiBusy from "./components/ApiBusy";
 import AuthScreen from "./components/AuthScreen";
+import WelcomeDialog from "./components/WelcomeDialog";
 import { unlockCelebrationSound } from "./celebration";
 import "./index.css";
 
@@ -82,6 +83,17 @@ function DateFilterField({ label, value, onChange }) {
   );
 }
 
+const COMPLETED_PAGE_SIZE = 10;
+
+function findTodoById(nodes, id) {
+  for (const todo of nodes || []) {
+    if (todo.id === id) return todo;
+    const child = findTodoById(todo.children, id);
+    if (child) return child;
+  }
+  return null;
+}
+
 const PERIODS = [
   ["day", "Today"],
   ["week", "1 week"],
@@ -123,6 +135,10 @@ export default function App() {
   const [completedLoading, setCompletedLoading] = useState(false);
   const [completedReload, setCompletedReload] = useState(0);
   const [pendingUncompleteId, setPendingUncompleteId] = useState(null);
+  const [completedPage, setCompletedPage] = useState(1);
+  const [confirmRemoveId, setConfirmRemoveId] = useState(null);
+  const [pendingRemoveId, setPendingRemoveId] = useState(null);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const pendingAttendanceRef = useRef(new Set());
   const celebrationRef = useRef(null);
   const levelCardRef = useRef(null);
@@ -147,6 +163,7 @@ export default function App() {
     ]);
     setProfile(nextProfile);
     latestProfile.current = nextProfile;
+    if (nextProfile.welcomePending) setWelcomeOpen(true);
     if (pendingCelebrations.current === 0) setScoreView(nextProfile);
     setTodos(nextTodos);
     setActivities(nextActivities);
@@ -173,6 +190,21 @@ export default function App() {
       cancelled = true;
     };
   }, [page, completedFrom, completedTo, completedReload]);
+
+  useEffect(() => {
+    setCompletedPage(1);
+    setConfirmRemoveId(null);
+  }, [completedFrom, completedTo]);
+
+  const completedPageCount = Math.max(1, Math.ceil(completedTodos.length / COMPLETED_PAGE_SIZE));
+  const completedPageRows = completedTodos.slice(
+    (completedPage - 1) * COMPLETED_PAGE_SIZE,
+    completedPage * COMPLETED_PAGE_SIZE
+  );
+
+  useEffect(() => {
+    if (completedPage > completedPageCount) setCompletedPage(completedPageCount);
+  }, [completedPage, completedPageCount]);
 
   useEffect(() => {
     if (page !== "settings") return undefined;
@@ -215,11 +247,23 @@ export default function App() {
 
   async function loadApp() {
     const nextProfile = await api.profile();
+    if (nextProfile.welcomePending) setWelcomeOpen(true);
     const defaultRange = PERIODS.some(([id]) => id === nextProfile.defaultRange)
       ? nextProfile.defaultRange
       : "month";
     setRange(defaultRange);
     await refresh(defaultRange);
+  }
+
+  async function dismissWelcome() {
+    setWelcomeOpen(false);
+    try {
+      await api.markWelcomeSeen();
+      setProfile((current) => (current ? { ...current, welcomePending: false } : current));
+    } catch (err) {
+      setWelcomeOpen(true);
+      setError(err.message);
+    }
   }
 
   useEffect(() => {
@@ -257,6 +301,7 @@ export default function App() {
       setActivities([]);
       setAnalytics(null);
       setStreaks(null);
+      setWelcomeOpen(false);
       setPage("dashboard");
       setError("");
     } catch (err) {
@@ -328,6 +373,21 @@ export default function App() {
       setError(err.message);
     } finally {
       setPendingUncompleteId(null);
+    }
+  }
+
+  async function removeCompletedTodo(todo) {
+    setPendingRemoveId(todo.id);
+    try {
+      setError("");
+      await api.deleteTodo(todo.id);
+      await refresh();
+      setConfirmRemoveId(null);
+      setCompletedReload((value) => value + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPendingRemoveId(null);
     }
   }
 
@@ -774,32 +834,105 @@ export default function App() {
             {completedLoading ? (
               <p className="muted">Loading completed todos...</p>
             ) : completedTodos.length ? (
-              <div className="completed-list">
-                <div className="completed-row completed-head">
-                  <span>Task</span>
-                  <span>Created</span>
-                  <span>Completed</span>
-                  <span>Update</span>
-                </div>
-                {completedTodos.map((todo) => (
-                  <div key={todo.id} className="completed-row">
-                    <strong>{todo.title}</strong>
-                    <span data-label="Created">{formatTodoDate(todo.createdAt)}</span>
-                    <span data-label="Completed">{formatTodoDate(todo.completedAt)}</span>
-                    <button
-                      className="ghost"
-                      type="button"
-                      disabled={pendingUncompleteId === todo.id}
-                      onClick={() => markTodoIncomplete(todo)}
-                    >
-                      {pendingUncompleteId === todo.id ? (
-                        <span className="spinner" aria-hidden="true" />
-                      ) : null}
-                      Mark not completed
-                    </button>
+              <>
+                <div className="completed-list">
+                  <div className="completed-row completed-head">
+                    <span>Task</span>
+                    <span>Created</span>
+                    <span>Completed</span>
+                    <span>Actions</span>
                   </div>
-                ))}
-              </div>
+                  {completedPageRows.map((todo) => {
+                    const treeTodo = findTodoById(todos, todo.id);
+                    const hasChildren = Boolean(treeTodo?.children?.length);
+                    const busy = pendingUncompleteId === todo.id || pendingRemoveId === todo.id;
+                    return (
+                      <div key={todo.id} className="completed-item">
+                        <div className="completed-row">
+                          <strong>{todo.title}</strong>
+                          <span data-label="Created">{formatTodoDate(todo.createdAt)}</span>
+                          <span data-label="Completed">{formatTodoDate(todo.completedAt)}</span>
+                          <div className="completed-row-actions">
+                            <button
+                              className="ghost"
+                              type="button"
+                              disabled={busy}
+                              onClick={() => markTodoIncomplete(todo)}
+                            >
+                              {pendingUncompleteId === todo.id ? (
+                                <span className="spinner" aria-hidden="true" />
+                              ) : null}
+                              Mark not completed
+                            </button>
+                            {confirmRemoveId === todo.id ? null : (
+                              <button
+                                className="danger"
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setConfirmRemoveId(todo.id)}
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        {confirmRemoveId === todo.id ? (
+                          <div className="todo-delete-confirm">
+                            <p>
+                              {hasChildren
+                                ? "Delete this todo and its subtasks?"
+                                : "Delete this completed todo?"}
+                            </p>
+                            <div className="todo-delete-confirm-actions">
+                              <button
+                                type="button"
+                                className="danger"
+                                disabled={pendingRemoveId === todo.id}
+                                aria-busy={pendingRemoveId === todo.id}
+                                onClick={() => removeCompletedTodo(todo)}
+                              >
+                                {pendingRemoveId === todo.id ? (
+                                  <span className="spinner" aria-hidden="true" />
+                                ) : null}
+                                Confirm delete
+                              </button>
+                              <button
+                                type="button"
+                                className="ghost"
+                                disabled={pendingRemoveId === todo.id}
+                                onClick={() => setConfirmRemoveId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="completed-pagination">
+                  <button
+                    className="ghost"
+                    type="button"
+                    disabled={completedPage <= 1}
+                    onClick={() => setCompletedPage((page) => Math.max(1, page - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    Page {completedPage} of {completedPageCount}
+                  </span>
+                  <button
+                    className="ghost"
+                    type="button"
+                    disabled={completedPage >= completedPageCount}
+                    onClick={() => setCompletedPage((page) => Math.min(completedPageCount, page + 1))}
+                  >
+                    Next
+                  </button>
+                </div>
+              </>
             ) : (
               <p className="muted">No completed todos in this date range.</p>
             )}
@@ -1236,6 +1369,7 @@ export default function App() {
         ) : null}
       </main>
       <Celebration ref={celebrationRef} targetRef={levelCardRef} onArrive={handleScoreArrive} />
+      {welcomeOpen ? <WelcomeDialog onClose={dismissWelcome} /> : null}
     </div>
   );
 }

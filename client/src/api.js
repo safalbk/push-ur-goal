@@ -156,6 +156,11 @@ export const api = {
     }
   },
   profile: () => request(`/api/profile?today=${todayKey()}`),
+  markWelcomeSeen: () =>
+    request("/api/welcome/seen", {
+      method: "POST",
+      body: JSON.stringify({ today: todayKey() }),
+    }),
   updateProfile: (name) =>
     request("/api/profile", { method: "PATCH", body: JSON.stringify({ name }) }),
   todos: () => request("/api/todos"),
