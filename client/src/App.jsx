@@ -48,17 +48,38 @@ const PAGES = [
   { id: "settings", label: "Settings", short: "Settings" },
 ];
 
+function dateKeyDaysAgo(days) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return todayKey(date);
+}
+
+function formatDayMonthYear(value) {
+  if (!value) return "";
+  const key = String(value).slice(0, 10);
+  const [year, month, day] = key.split("-");
+  if (!year || !month || !day) return "";
+  return `${day}/${month}/${year}`;
+}
+
 function formatTodoDate(value) {
   if (!value) return "—";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
-  return date.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  if (Number.isNaN(date.getTime())) return formatDayMonthYear(value) || String(value).slice(0, 10);
+  const time = date.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
+  return `${formatDayMonthYear(todayKey(date))}, ${time}`;
+}
+
+function DateFilterField({ label, value, onChange }) {
+  return (
+    <label>
+      <span>{label}</span>
+      <span className="date-field">
+        <span className="date-field-text">{formatDayMonthYear(value) || "dd/mm/yyyy"}</span>
+        <input type="date" lang="en-GB" value={value} onChange={onChange} aria-label={label} />
+      </span>
+    </label>
+  );
 }
 
 const PERIODS = [
@@ -66,17 +87,6 @@ const PERIODS = [
   ["week", "1 week"],
   ["month", "30 days"],
 ];
-
-const HIDE_COMPLETED_KEY = "hide-completed-todos";
-
-function visibleTodos(todos, hideCompleted) {
-  if (!hideCompleted) return todos;
-  return todos.flatMap((todo) => {
-    const children = visibleTodos(todo.children || [], true);
-    if (todo.completed && children.length === 0) return [];
-    return [{ ...todo, children }];
-  });
-}
 
 export default function App() {
   const [page, setPage] = useState("dashboard");
@@ -91,7 +101,6 @@ export default function App() {
   const [error, setError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [viewedTodo, setViewedTodo] = useState(null);
-  const [hideCompleted, setHideCompleted] = useState(() => localStorage.getItem(HIDE_COMPLETED_KEY) === "1");
   const [activityName, setActivityName] = useState("");
   const [activityPoints, setActivityPoints] = useState("");
   const [createActivityOpen, setCreateActivityOpen] = useState(false);
@@ -109,8 +118,8 @@ export default function App() {
   const [databaseAction, setDatabaseAction] = useState(null);
   const [databaseConfirm, setDatabaseConfirm] = useState("");
   const [completedTodos, setCompletedTodos] = useState([]);
-  const [completedFrom, setCompletedFrom] = useState("");
-  const [completedTo, setCompletedTo] = useState("");
+  const [completedFrom, setCompletedFrom] = useState(() => dateKeyDaysAgo(1));
+  const [completedTo, setCompletedTo] = useState(() => todayKey());
   const [completedLoading, setCompletedLoading] = useState(false);
   const [completedReload, setCompletedReload] = useState(0);
   const [pendingUncompleteId, setPendingUncompleteId] = useState(null);
@@ -400,12 +409,6 @@ export default function App() {
     setViewedTodo(null);
   }, [todos, viewedTodo]);
 
-  useEffect(() => {
-    localStorage.setItem(HIDE_COMPLETED_KEY, hideCompleted ? "1" : "0");
-  }, [hideCompleted]);
-
-  const shownTodos = useMemo(() => visibleTodos(todos, hideCompleted), [todos, hideCompleted]);
-
   const todayMarks = useMemo(() => {
     if (!analytics) return [];
     return analytics.grid.map((row) => ({
@@ -670,14 +673,6 @@ export default function App() {
             <div className="panel-toolbar">
               <h2>Todo</h2>
               <div className="todo-toolbar-actions">
-                <button
-                  type="button"
-                  className={hideCompleted ? "primary" : "ghost"}
-                  aria-pressed={hideCompleted}
-                  onClick={() => setHideCompleted((value) => !value)}
-                >
-                  {hideCompleted ? "Show completed" : "Hide completed"}
-                </button>
                 <button className="ghost" type="button" onClick={() => setPage("completed")}>
                   Completed todos
                 </button>
@@ -687,12 +682,8 @@ export default function App() {
               </div>
             </div>
             <TodoTree
-              todos={shownTodos}
-              emptyMessage={
-                todos.length && hideCompleted
-                  ? "Completed todos are hidden."
-                  : "No todos yet. Create a parent todo, then nest subtasks under it."
-              }
+              todos={todos}
+              emptyMessage="No todos yet. Create a parent todo, then nest subtasks under it."
               onView={setViewedTodo}
               onToggle={(todo, event) =>
                 runWithCelebration(() => api.updateTodo(todo.id, { completed: !todo.completed }), {
@@ -759,22 +750,16 @@ export default function App() {
             </div>
             <p className="muted">Filter completed todos by the date they were finished.</p>
             <div className="completed-filters">
-              <label>
-                <span>From</span>
-                <input
-                  type="date"
-                  value={completedFrom}
-                  onChange={(event) => setCompletedFrom(event.target.value)}
-                />
-              </label>
-              <label>
-                <span>To</span>
-                <input
-                  type="date"
-                  value={completedTo}
-                  onChange={(event) => setCompletedTo(event.target.value)}
-                />
-              </label>
+              <DateFilterField
+                label="From"
+                value={completedFrom}
+                onChange={(event) => setCompletedFrom(event.target.value)}
+              />
+              <DateFilterField
+                label="To"
+                value={completedTo}
+                onChange={(event) => setCompletedTo(event.target.value)}
+              />
               <button
                 className="ghost"
                 type="button"
