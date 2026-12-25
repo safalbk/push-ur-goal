@@ -54,9 +54,11 @@ function TodoNode({ todo, onToggle, onDelete, onAddChild, onView }) {
             </span>
           ) : (
             <input
+              className="todo-check"
               type="checkbox"
               checked={todo.completed}
               disabled={Boolean(busy)}
+              aria-label={todo.completed ? `Mark ${todo.title} not completed` : `Mark ${todo.title} completed`}
               onChange={(event) => runBusy("toggle", () => onToggle(todo, event))}
             />
           )}

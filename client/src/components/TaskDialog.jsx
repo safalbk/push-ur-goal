@@ -91,6 +91,7 @@ export default function TaskDialog({
                   </span>
                 ) : (
                   <input
+                    className="todo-check"
                     type="checkbox"
                     checked={Boolean(task?.completed)}
                     onChange={toggleComplete}

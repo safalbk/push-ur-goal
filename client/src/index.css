@@ -585,9 +585,51 @@ button {
   font-size: 0.85rem;
 }
 
+.todo-check,
 .todo-check-busy {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin: 0;
+}
+
+.todo-check {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  border: 2px solid #4b5c68;
+  border-radius: 7px;
+  background: #10161c;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.todo-check:hover {
+  border-color: #39d353;
+  background: #142018;
+}
+
+.todo-check:focus-visible {
+  outline: 2px solid #39d353;
+  outline-offset: 2px;
+}
+
+.todo-check:checked {
+  border-color: #39d353;
+  background-color: #39d353;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2306210d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.2 8.2 6.4 11.3 12.8 4.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 14px 14px;
+  box-shadow: 0 0 10px rgba(57, 211, 83, 0.28);
+}
+
+.todo-check:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.todo-check-busy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1199,7 +1241,8 @@ button.mark.on:hover {
 
   .attendance-tile,
   .attendance-tile:hover,
-  .attendance-tile:active {
+  .attendance-tile:active,
+  .todo-check {
     transition: none;
     transform: none;
   }
@@ -2492,13 +2535,24 @@ button.mark.on:hover {
 
   .todo-row {
     flex-wrap: wrap;
+    gap: 8px;
   }
 
-  .todo-collapse,
-  .todo-collapse-spacer {
+  .todo-collapse {
     width: 28px;
     height: 28px;
     flex-basis: 28px;
+  }
+
+  .todo-collapse-spacer {
+    display: none;
+  }
+
+  .todo-check,
+  .todo-check-busy {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
   }
 
   .todo-row .title {
