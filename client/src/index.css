@@ -785,7 +785,7 @@ button {
 }
 
 .hscroll:has(.grid-wrap) .hscroll-viewport::before {
-  left: 168px;
+  left: 176px;
 }
 
 .hscroll-track {
@@ -854,9 +854,15 @@ button {
   padding-bottom: 8px;
 }
 
+.habit-board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .habit-grid {
   border-collapse: separate;
-  border-spacing: 4px;
+  border-spacing: 6px;
   min-width: 100%;
 }
 
@@ -872,32 +878,130 @@ button {
 .habit-grid td.activity-name {
   text-align: left;
   color: var(--text);
-  min-width: 168px;
+  min-width: 176px;
   position: sticky;
   left: 0;
+  z-index: 2;
   background: var(--bg-elev);
-  padding-right: 10px;
-  font-size: 1.1rem;
-  line-height: 1.35;
+  padding-right: 12px;
+  box-shadow: 8px 0 12px rgba(18, 24, 31, 0.9);
+}
+
+.habit-grid thead th {
+  vertical-align: bottom;
+  padding-bottom: 2px;
+}
+
+.habit-date {
+  display: block;
+  color: var(--text);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.habit-weekday {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.habit-grid th.weekend .habit-date,
+.habit-grid th.weekend .habit-weekday {
+  color: #c9b27a;
+}
+
+.habit-grid th.today .habit-date,
+.habit-grid th.today .habit-weekday {
+  color: #d9ffe3;
+}
+
+.habit-grid td.today,
+.habit-grid th.today {
+  background: rgba(57, 211, 83, 0.08);
+  border-radius: 10px;
+}
+
+.habit-grid tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.habit-grid tbody tr:hover td.activity-name,
+.habit-grid tbody tr:hover td.today {
+  background: #152019;
+}
+
+.habit-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.habit-activity strong {
+  font-size: 0.95rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.habit-activity-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.habit-points {
+  color: #9ee7ad;
+  background: #12351c;
+  border: 1px solid #1f6b34;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-family: "IBM Plex Mono", monospace;
 }
 
 .mark {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid #31404c;
   background: #10161c;
   color: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+button.mark {
+  cursor: pointer;
+}
+
+button.mark:hover {
+  border-color: #3d8d52;
+  background: #142018;
+}
+
+button.mark:focus-visible {
+  outline: 2px solid #39d353;
+  outline-offset: 2px;
 }
 
 .mark.on {
   background: var(--green-3);
   border-color: var(--green-4);
   color: #06210d;
+  box-shadow: 0 0 10px rgba(57, 211, 83, 0.28);
+}
+
+button.mark.on:hover {
+  background: var(--green-4);
 }
 
 .mark.readonly {
@@ -905,6 +1009,35 @@ button {
   align-items: center;
   justify-content: center;
   cursor: default;
+}
+
+.habit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.habit-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.habit-legend .mark {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  font-size: 0.65rem;
+}
+
+.habit-today-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: rgba(57, 211, 83, 0.18);
+  border: 1px solid #2c6b3c;
 }
 
 .today-attendance-head {
@@ -2325,7 +2458,6 @@ button {
   .habit-grid td.activity-name {
     min-width: 132px;
     max-width: 160px;
-    font-size: 1.02rem;
   }
 
   .hscroll:has(.grid-wrap) .hscroll-viewport::before {
@@ -2333,8 +2465,8 @@ button {
   }
 
   .mark {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
   }
 
   .form-row input:not([type="number"]) {

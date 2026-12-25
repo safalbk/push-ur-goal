@@ -716,6 +716,7 @@ export default function App() {
               <ActivityGrid
                 grid={analytics.grid}
                 dates={analytics.dates}
+                today={todayKey()}
                 readOnly
               />
               <p className="muted edit-hint">
@@ -964,6 +965,7 @@ export default function App() {
             <ActivityGrid
               grid={analytics.grid}
               dates={analytics.dates}
+              today={todayKey()}
               readOnly
             />
             <p className="muted edit-hint">Attendance is view-only here. Use Manage activity to add, remove, or mark days.</p>
@@ -1250,6 +1252,7 @@ export default function App() {
             <ActivityGrid
               grid={analytics.grid}
               dates={analytics.dates}
+              today={todayKey()}
               pending={pendingAttendance}
               onToggle={(id, date, event, wasMarked) => toggleAttendance(id, date, event, wasMarked)}
             />

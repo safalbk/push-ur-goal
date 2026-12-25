@@ -6,59 +6,115 @@ function shortDay(date) {
   return `${day}/${month}`;
 }
 
-export default function ActivityGrid({ grid, dates, onToggle, readOnly = false, pending = {} }) {
+function dayMeta(date) {
+  const value = new Date(`${date}T00:00:00`);
+  const weekday = value.toLocaleDateString("en-GB", { weekday: "short" });
+  const day = value.getDay();
+  return {
+    label: shortDay(date),
+    weekday,
+    weekend: day === 0 || day === 6,
+  };
+}
+
+export default function ActivityGrid({
+  grid,
+  dates,
+  today,
+  onToggle,
+  readOnly = false,
+  pending = {},
+}) {
   if (!grid.length) {
     return <p className="muted">Add an activity to start tracking daily attendance.</p>;
   }
 
   return (
-    <HorizontalScroll className="grid-wrap" label="activity attendance" startAtEnd>
-      <table className="habit-grid">
-        <thead>
-          <tr>
-            <th className="activity-name">Activity</th>
-            {dates.map((date) => (
-              <th key={date}>{shortDay(date)}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {grid.map((row) => (
-            <tr key={row.id}>
-              <td className="activity-name">
-                {row.name}
-                {row.points ? <span className="muted"> · {row.points}p</span> : null}
-              </td>
-              {row.days.map((day) => {
-                const busy = Boolean(pending[`${row.id}:${day.date}`]);
+    <div className="habit-board">
+      <HorizontalScroll className="grid-wrap" label="activity attendance" startAtEnd>
+        <table className="habit-grid">
+          <thead>
+            <tr>
+              <th className="activity-name">Activity</th>
+              {dates.map((date) => {
+                const meta = dayMeta(date);
                 return (
-                  <td key={day.date}>
-                    {readOnly ? (
-                      <span
-                        className={`mark ${day.marked ? "on" : ""} readonly`}
-                        title={`${row.name} on ${day.date}: ${day.marked ? "attended" : "not attended"}`}
-                        aria-label={`${row.name} on ${day.date}: ${day.marked ? "attended" : "not attended"}`}
-                      >
-                        {day.marked ? "✓" : ""}
-                      </span>
-                    ) : (
-                      <button
-                        className={`mark ${day.marked ? "on" : ""} ${busy ? "busy" : ""}`}
-                        title={`${row.name} on ${day.date}`}
-                        aria-busy={busy}
-                        disabled={busy}
-                        onClick={(event) => onToggle(row.id, day.date, event, day.marked)}
-                      >
-                        {busy ? <span className="spinner" aria-hidden="true" /> : day.marked ? "✓" : ""}
-                      </button>
-                    )}
-                  </td>
+                  <th
+                    key={date}
+                    className={`${meta.weekend ? "weekend" : ""} ${date === today ? "today" : ""}`.trim()}
+                  >
+                    <span className="habit-date">{meta.label}</span>
+                    <span className="habit-weekday">{meta.weekday}</span>
+                  </th>
                 );
               })}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </HorizontalScroll>
+          </thead>
+          <tbody>
+            {grid.map((row) => {
+              const attended = row.days.filter((day) => day.marked).length;
+              return (
+                <tr key={row.id}>
+                  <td className="activity-name">
+                    <span className="habit-activity">
+                      <strong>{row.name}</strong>
+                      <span className="habit-activity-meta">
+                        {row.points ? <span className="habit-points">+{row.points}</span> : null}
+                        <span>{attended} marked</span>
+                      </span>
+                    </span>
+                  </td>
+                  {row.days.map((day) => {
+                    const busy = Boolean(pending[`${row.id}:${day.date}`]);
+                    const meta = dayMeta(day.date);
+                    const label = `${row.name} on ${meta.label}: ${day.marked ? "attended" : "not attended"}`;
+                    return (
+                      <td
+                        key={day.date}
+                        className={`${meta.weekend ? "weekend" : ""} ${day.date === today ? "today" : ""}`.trim()}
+                      >
+                        {readOnly ? (
+                          <span
+                            className={`mark ${day.marked ? "on" : ""} readonly`}
+                            title={label}
+                            aria-label={label}
+                          >
+                            {day.marked ? "✓" : ""}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`mark ${day.marked ? "on" : ""} ${busy ? "busy" : ""}`}
+                            title={day.marked ? `Clear ${label}` : `Mark ${label}`}
+                            aria-label={label}
+                            aria-pressed={day.marked}
+                            aria-busy={busy}
+                            disabled={busy}
+                            onClick={(event) => onToggle(row.id, day.date, event, day.marked)}
+                          >
+                            {busy ? <span className="spinner" aria-hidden="true" /> : day.marked ? "✓" : ""}
+                          </button>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </HorizontalScroll>
+      <div className="habit-legend" aria-hidden="true">
+        <span>
+          <i className="mark" /> Missed
+        </span>
+        <span>
+          <i className="mark on">✓</i> Attended
+        </span>
+        <span>
+          <i className="habit-today-swatch" /> Today
+        </span>
+      </div>
+    </div>
   );
 }
