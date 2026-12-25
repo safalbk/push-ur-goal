@@ -301,11 +301,121 @@ button {
   color: var(--muted);
 }
 
+.session-check,
 .auth-screen {
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: 24px 16px;
+}
+
+.session-check-card {
+  width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.session-check-mark {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+}
+
+.session-check-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(57, 211, 83, 0.18);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+
+.session-check-core {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #39d353, #1f8f3a);
+  color: #06210d;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  animation: session-pulse 1.4s ease-in-out infinite;
+}
+
+.session-check-card strong {
+  font-size: 1.05rem;
+}
+
+.session-check-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.session-check-dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.session-check-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: session-dot 1s ease-in-out infinite;
+}
+
+.session-check-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.session-check-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes session-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(57, 211, 83, 0.28);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 10px rgba(57, 211, 83, 0);
+  }
+}
+
+@keyframes session-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.28;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-check-ring,
+  .session-check-core,
+  .session-check-dots span {
+    animation: none;
+  }
 }
 
 .auth-card {

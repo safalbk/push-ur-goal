@@ -175,13 +175,18 @@ export default function App() {
   }
 
   useEffect(() => {
+    const started = Date.now();
     restoreSession()
       .then(async (nextUser) => {
         setUser(nextUser);
         if (nextUser) await loadApp();
       })
       .catch((err) => setError(err.message))
-      .finally(() => setAuthReady(true));
+      .finally(async () => {
+        const wait = Math.max(0, 700 - (Date.now() - started));
+        if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+        setAuthReady(true);
+      });
   }, []);
 
   async function handleAuthenticated({ mode, name, email, password }) {
@@ -358,8 +363,20 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="main">
-        <p>Checking your session...</p>
+      <div className="session-check" role="status" aria-live="polite">
+        <div className="session-check-card">
+          <div className="session-check-mark" aria-hidden="true">
+            <span className="session-check-ring" />
+            <span className="session-check-core">PG</span>
+          </div>
+          <strong>Push Ur Goal</strong>
+          <p>Checking your session</p>
+          <div className="session-check-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
       </div>
     );
   }
