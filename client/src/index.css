@@ -1614,6 +1614,7 @@ button.attendance-chip.busy {
   min-height: 52px;
   display: flex;
   align-items: flex-end;
+  max-width: min(420px, 100%);
 }
 
 .streak-list {
@@ -1720,9 +1721,25 @@ button.attendance-chip.busy {
 
 .streak-flame-chain {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 2px;
+  max-width: 100%;
   filter: drop-shadow(0 0 10px var(--streak-glow, rgba(255, 138, 31, 0.28)));
+}
+
+.streak-flame-chain.packed {
+  gap: 6px;
+}
+
+.streak-week-flame {
+  display: inline-grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 176, 80, 0.12);
+  border: 1px solid rgba(255, 176, 80, 0.38);
+  box-shadow: 0 0 12px rgba(255, 138, 31, 0.22);
 }
 
 .streak-flame {
@@ -1820,6 +1837,11 @@ button.attendance-chip.busy {
   .streak-hero,
   .streak-visual {
     align-items: flex-start;
+  }
+
+  .streak-hero-flames,
+  .streak-flame-chain {
+    max-width: 100%;
   }
 
   .streak-ember-trail {

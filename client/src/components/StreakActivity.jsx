@@ -33,12 +33,30 @@ function Flame({ size = 28, dim = false }) {
 }
 
 function FlameChain({ count, size = 26 }) {
-  const shown = Math.max(0, Math.min(count, 7));
-  if (!shown) return <Flame size={size} dim />;
+  if (!count) return <Flame size={size} dim />;
+
+  if (count <= 7) {
+    return (
+      <span className="streak-flame-chain" aria-hidden="true">
+        {Array.from({ length: count }, (_, index) => (
+          <Flame key={index} size={size + Math.min(index, 3)} />
+        ))}
+      </span>
+    );
+  }
+
+  const weeks = Math.floor(count / 7);
+  const leftover = count % 7;
+
   return (
-    <span className="streak-flame-chain" aria-hidden="true">
-      {Array.from({ length: shown }, (_, index) => (
-        <Flame key={index} size={size + Math.min(index, 3)} />
+    <span className="streak-flame-chain packed" aria-hidden="true">
+      {Array.from({ length: weeks }, (_, index) => (
+        <span key={`week-${index}`} className="streak-week-flame">
+          <Flame size={size + 8} />
+        </span>
+      ))}
+      {Array.from({ length: leftover }, (_, index) => (
+        <Flame key={`day-${index}`} size={Math.max(18, size - 4)} />
       ))}
     </span>
   );
